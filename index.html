@@ -68,7 +68,7 @@
 
     /* Playing Cards */
     .playing-card {
-      background: linear-gradient(160deg, #ffffff 0%, #f1f5f9 100%);
+      background: var(--card-bg, #fffdf5);
       border-radius: 10px;
       box-shadow:
         0 3px 8px rgba(0, 0, 0, 0.35),
@@ -118,6 +118,14 @@
     #player-hand > :first-child { margin-inline-start: auto; }
     #player-hand > :last-child { margin-inline-end: auto; }
 
+    /* Face card art */
+    .face-art { display: block; width: 100%; flex: 1; min-height: 0; border-radius: 5px; }
+    .theme-option { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%;
+      padding: 8px 12px; border-radius: 14px; border: 2px solid rgba(255,255,255,0.15); color: #fff; font-weight: 800; }
+    .theme-option.selected { border-color: #f3d778; }
+    .theme-preview { display: flex; gap: 5px; direction: ltr; }
+    .theme-preview svg { width: 34px; height: 40px; border-radius: 6px; }
+
     /* Table Slot */
     .table-slot {
       border-radius: 8px;
@@ -151,10 +159,10 @@
       background:
         repeating-linear-gradient(
           45deg,
-          #7f1d1d,
-          #7f1d1d 4px,
-          #991b1b 4px,
-          #991b1b 8px
+          var(--back-a, #7f1d1d),
+          var(--back-a, #7f1d1d) 4px,
+          var(--back-b, #991b1b) 4px,
+          var(--back-b, #991b1b) 8px
         );
       border: 2px solid #f8fafc;
       border-radius: 6px;
@@ -239,6 +247,9 @@
       </button>
       <button id="btn-share" title="مشاركة رابط صكصكة" class="px-2.5 py-2 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/35 text-xs sm:text-sm font-bold text-sky-100 transition active:scale-95">
         مشاركة صكصكة
+      </button>
+      <button id="btn-theme" title="تغيير الثيم" class="px-2.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs sm:text-sm font-bold text-emerald-100 transition active:scale-95">
+        الثيم 🎨
       </button>
       <button id="btn-rules" class="px-2.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs sm:text-sm font-bold text-emerald-100 transition active:scale-95">
         القواعد
@@ -395,6 +406,17 @@
     </div>
   </div>
 
+  <!-- Theme Modal -->
+  <div id="theme-modal" class="fixed inset-0 z-50 modal-backdrop hidden items-center justify-center p-4">
+    <div class="w-full max-w-md rounded-3xl bg-gradient-to-b from-[#16382b] to-[#0d221a] border border-amber-400/40 shadow-2xl p-5 text-right">
+      <div class="flex items-center justify-between mb-3 pb-2 border-b border-white/10">
+        <h2 class="text-xl font-black text-amber-300">اختر الثيم</h2>
+        <button id="close-theme" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white font-bold">✕</button>
+      </div>
+      <div id="theme-list" class="space-y-2"></div>
+    </div>
+  </div>
+
   <!-- Rules Modal -->
   <div id="rules-modal" class="fixed inset-0 z-50 modal-backdrop hidden items-center justify-center p-4">
     <div class="w-full max-w-md rounded-3xl bg-gradient-to-b from-[#16382b] to-[#0d221a] border border-amber-400/40 shadow-2xl p-5 text-right">
@@ -499,6 +521,142 @@
             window.history.replaceState(null, 'صكصكة', '#صكصكة');
           }
         } catch (_) {}
+      }
+
+      // ============================================================
+      // Themes & face-card art (original SVG drawings)
+      // ============================================================
+      const STORAGE_KEY_THEME = 'saksaka_theme_v1';
+      const INK = '#1f2937';
+
+      const THEMES = {
+        classic: { name: 'كلاسيك',  icon: '👑', felt: ['#1e7a58', '#145a41', '#0b3d2c'], card: '#fffdf5', back: ['#7f1d1d', '#991b1b'], art: '#fde9b0' },
+        pirates: { name: 'قراصنة',  icon: '⚓', felt: ['#1d6f8f', '#14506b', '#0a2a3d'], card: '#f6e7c1', back: ['#3f2a14', '#5b3d1e'], art: '#bfe3ee' },
+        flowers: { name: 'ورد',     icon: '🌸', felt: ['#c85c8e', '#9d3f70', '#5b2149'], card: '#fff1f6', back: ['#db2777', '#f472b6'], art: '#fbcfe8' },
+        heritage:{ name: 'تراثي',   icon: '🐪', felt: ['#a8743d', '#7c5229', '#45290f'], card: '#fbf1de', back: ['#111827', '#9f1239'], art: '#f3d9a4' },
+        space:   { name: 'فضاء',    icon: '🚀', felt: ['#3b3a8c', '#26235c', '#0d0b26'], card: '#eef2ff', back: ['#1e1b4b', '#4338ca'], art: '#312e81' }
+      };
+
+      const svgFace = (x = 30, y = 33, skin = '#f2c9a0') => `
+        <circle cx="${x}" cy="${y}" r="13" fill="${skin}" stroke="${INK}" stroke-width="1.2"/>
+        <circle cx="${x - 5}" cy="${y - 1}" r="1.7" fill="${INK}"/><circle cx="${x + 5}" cy="${y - 1}" r="1.7" fill="${INK}"/>
+        <path d="M${x - 4} ${y + 6} q4 3 8 0" fill="none" stroke="${INK}" stroke-width="1.3" stroke-linecap="round"/>`;
+      const svgBody = (fill, trim) => `
+        <path d="M8 70 q2 -23 22 -23 q20 0 22 23 z" fill="${fill}" stroke="${INK}" stroke-width="1.2"/>
+        <path d="M23 49 L30 61 L37 49" fill="none" stroke="${trim}" stroke-width="3"/>`;
+      const svgBeard = (fill) => `
+        <path d="M18 36 q0 22 12 22 q12 0 12 -22 q-4 8 -12 6 q-8 2 -12 -6 z" fill="${fill}" stroke="${INK}" stroke-width="1"/>
+        <path d="M24 40 q6 -4 12 0 q-6 3 -12 0 z" fill="${fill}" stroke="${INK}" stroke-width="0.8"/>`;
+      const svgCrown = (fill, gem) => `
+        <path d="M17 23 L15 6 L23 14 L30 3 L37 14 L45 6 L43 23 z" fill="${fill}" stroke="${INK}" stroke-width="1.2" stroke-linejoin="round"/>
+        <circle cx="30" cy="17" r="2.6" fill="${gem}"/>`;
+      const svgLongHair = (fill) => `
+        <path d="M13 52 q-4 -36 17 -36 q21 0 17 36 q-8 4 -17 0 q-9 4 -17 0 z" fill="${fill}" stroke="${INK}" stroke-width="1"/>`;
+      const svgFlower = (x, y, c) => [[0,-4],[4,-1],[2.5,3.5],[-2.5,3.5],[-4,-1]]
+        .map(([dx, dy]) => `<circle cx="${x + dx}" cy="${y + dy}" r="3" fill="${c}"/>`).join('') +
+        `<circle cx="${x}" cy="${y}" r="2.4" fill="#fde047"/>`;
+
+      const FIGURES = {
+        classic: {
+          11: svgBody('#1d4ed8', '#facc15') + svgFace() +
+              `<path d="M15 27 q1 -17 17 -15 q14 1 13 13 q-15 -5 -30 2 z" fill="#b91c1c" stroke="${INK}" stroke-width="1.2"/>
+               <path d="M40 16 q6 -14 16 -12 q-4 10 -14 15 z" fill="#facc15" stroke="${INK}" stroke-width="0.8"/>`,
+          12: svgLongHair('#b45309') + svgBody('#b91c1c', '#facc15') + svgFace() + svgCrown('#facc15', '#2563eb'),
+          13: svgBody('#7f1d1d', '#facc15') + svgFace() + svgBeard('#9ca3af') + svgCrown('#eab308', '#dc2626')
+        },
+        pirates: {
+          11: svgBody('#f8fafc', '#1d4ed8') + svgFace() +
+              `<path d="M16 29 q-1 -18 14 -18 q15 0 14 18 q-14 -7 -28 0 z" fill="#1d4ed8" stroke="${INK}" stroke-width="1.2"/>
+               <path d="M43 24 l12 5 l-8 1 l5 8 l-11 -9 z" fill="#1d4ed8" stroke="${INK}" stroke-width="0.8"/>`,
+          12: svgLongHair('#7c2d12') + svgBody('#0f766e', '#facc15') + svgFace() +
+              `<path d="M8 23 q22 -30 44 0 q-22 -8 -44 0 z" fill="#111827"/><circle cx="30" cy="14" r="3" fill="#f8fafc"/>
+               <circle cx="44" cy="40" r="3" fill="none" stroke="#eab308" stroke-width="1.6"/>`,
+          13: svgBody('#991b1b', '#facc15') + svgFace() + svgBeard('#374151') +
+              `<path d="M5 23 q10 -2 13 -13 q12 -9 24 0 q3 11 13 13 q-25 -9 -50 0 z" fill="#111827" stroke="#eab308" stroke-width="1.2"/>
+               <circle cx="30" cy="12" r="3.2" fill="#f8fafc"/><path d="M25 18 l10 -4 M25 14 l10 4" stroke="#f8fafc" stroke-width="1.2"/>
+               <path d="M20 29 L44 36" stroke="#111827" stroke-width="1.4"/><ellipse cx="35" cy="32" rx="4.5" ry="3.8" fill="#111827"/>`
+        },
+        flowers: {
+          11: svgBody('#8b5cf6', '#f9a8d4') +
+              `<circle cx="13" cy="33" r="8" fill="#78350f"/><circle cx="47" cy="33" r="8" fill="#78350f"/>` + svgFace() +
+              `<path d="M17 29 q0 -17 13 -17 q13 0 13 17 q-6 -9 -13 -9 q-7 0 -13 9 z" fill="#78350f"/>` + svgFlower(43, 20, '#c084fc'),
+          12: svgLongHair('#3f1d0f') + svgBody('#ec4899', '#fdf2f8') + svgFace() +
+              `<path d="M17 28 q3 -12 13 -11 q10 -1 13 11 q-13 -8 -26 0 z" fill="#3f1d0f"/>` +
+              svgFlower(18, 20, '#f472b6') + svgFlower(30, 14, '#fb7185') + svgFlower(42, 20, '#f472b6'),
+          13: svgLongHair('#d1d5db') + svgBody('#be185d', '#facc15') + svgFace() + svgCrown('#f9a8d4', '#be185d') +
+              svgFlower(14, 55, '#fda4af')
+        },
+        heritage: {
+          11: svgBody('#f8fafc', '#d6d3d1') +
+              `<path d="M11 52 q-1 -40 19 -40 q20 0 19 40 l-9 -5 l0 -22 l-20 0 l0 22 z" fill="#dc2626" stroke="${INK}" stroke-width="1"/>` +
+              svgFace() + `<path d="M17 22 q13 -7 26 0" fill="none" stroke="#111827" stroke-width="4"/>`,
+          12: `<path d="M9 60 q-3 -48 21 -48 q24 0 21 48 z" fill="#111827"/>` + svgBody('#9f1239', '#eab308') + svgFace() +
+              `<path d="M19 24 q11 -6 22 0" fill="none" stroke="#eab308" stroke-width="2"/>
+               <circle cx="30" cy="22" r="2.4" fill="#eab308"/><circle cx="17" cy="40" r="2" fill="#eab308"/><circle cx="43" cy="40" r="2" fill="#eab308"/>`,
+          13: svgBody('#3f2a14', '#eab308') +
+              `<path d="M11 52 q-1 -40 19 -40 q20 0 19 40 l-9 -5 l0 -22 l-20 0 l0 22 z" fill="#f8fafc" stroke="${INK}" stroke-width="1"/>` +
+              svgFace() + svgBeard('#e5e7eb') + `<path d="M17 22 q13 -7 26 0 M18 18 q12 -7 24 0" fill="none" stroke="#111827" stroke-width="2.6"/>`
+        },
+        space: {
+          11: svgBody('#e5e7eb', '#f97316') +
+              `<circle cx="30" cy="30" r="21" fill="#bae6fd" stroke="#f8fafc" stroke-width="3"/>` + svgFace() +
+              `<path d="M16 17 q5 -6 12 -6" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/>`,
+          12: svgBody('#a21caf', '#67e8f9') + svgLongHair('#22d3ee') + svgFace(30, 33, '#c4b5fd') +
+              `<path d="M22 21 L17 6 M38 21 L43 6" stroke="#f0abfc" stroke-width="2"/>
+               <circle cx="17" cy="6" r="3.5" fill="#f0abfc"/><circle cx="43" cy="6" r="3.5" fill="#f0abfc"/>`,
+          13: svgBody('#475569', '#facc15') +
+              `<path d="M30 11 L30 3" stroke="#cbd5e1" stroke-width="2"/><circle cx="30" cy="4" r="3" fill="#ef4444"/>
+               <rect x="13" y="11" width="34" height="37" rx="9" fill="#cbd5e1" stroke="${INK}" stroke-width="1.4"/>
+               <rect x="18" y="23" width="24" height="10" rx="4" fill="#0f172a"/>
+               <circle cx="24" cy="28" r="2.5" fill="#22d3ee"/><circle cx="36" cy="28" r="2.5" fill="#22d3ee"/>
+               <path d="M22 40 h16 M25 37 v6 M30 37 v6 M35 37 v6" stroke="${INK}" stroke-width="1.2"/>`
+        }
+      };
+
+      let currentTheme = 'classic';
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY_THEME);
+        if (Object.prototype.hasOwnProperty.call(THEMES, saved)) currentTheme = saved;
+      } catch (_) {}
+
+      function figureSvg(value, label) {
+        const art = FIGURES[currentTheme][value];
+        if (!art) return '';
+        return `<svg class="face-art" viewBox="0 0 60 70" role="img" aria-label="${label}" style="background:${THEMES[currentTheme].art}">${art}</svg>`;
+      }
+
+      function applyTheme(id) {
+        currentTheme = id;
+        const t = THEMES[id];
+        const root = document.documentElement.style;
+        root.setProperty('--felt-light', t.felt[0]);
+        root.setProperty('--felt-mid', t.felt[1]);
+        root.setProperty('--felt-dark', t.felt[2]);
+        root.setProperty('--card-bg', t.card);
+        root.setProperty('--back-a', t.back[0]);
+        root.setProperty('--back-b', t.back[1]);
+        try { localStorage.setItem(STORAGE_KEY_THEME, id); } catch (_) {}
+      }
+
+      function openThemeModal() {
+        const list = document.getElementById('theme-list');
+        list.innerHTML = '';
+        for (const [id, t] of Object.entries(THEMES)) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'theme-option' + (id === currentTheme ? ' selected' : '');
+          btn.style.background = t.felt[1];
+          btn.innerHTML = `<span>${t.icon} ${t.name}</span><span class="theme-preview">` +
+            [11, 12, 13].map(v => `<svg viewBox="0 0 60 70" style="background:${t.art}">${FIGURES[id][v]}</svg>`).join('') +
+            `</span>`;
+          btn.addEventListener('click', () => {
+            applyTheme(id);
+            hideModal('theme-modal');
+            render();
+          });
+          list.appendChild(btn);
+        }
+        showModal('theme-modal');
       }
 
       // ============================================================
@@ -911,7 +1069,11 @@
               const cardKey = `${suit.id}-${rank.value}`;
               const cardEl = document.createElement('div');
               cardEl.className = `playing-card ${suit.color} w-full h-full p-1 ${state.lastPlayedKey === cardKey ? 'card-just-played' : ''}`;
-              cardEl.innerHTML = `
+              const face = figureSvg(rank.value, rank.ar);
+              cardEl.innerHTML = face ? `
+                ${face}
+                <div class="text-[10px] sm:text-xs font-black text-center leading-none">${suit.symbol}</div>
+              ` : `
                 <div class="flex items-center justify-between leading-none">
                   <span class="text-[10px] sm:text-xs font-black">${rank.label}</span>
                   <span class="text-[10px] sm:text-xs leading-none">${suit.symbol}</span>
@@ -1004,7 +1166,14 @@
             canPlay ? 'playable' : (isMyTurn ? 'unplayable' : '')
           }`;
           btn.disabled = !canPlay;
-          btn.innerHTML = `
+          const face = figureSvg(card.value, card.ar);
+          btn.innerHTML = face ? `
+            <div class="flex items-center justify-between leading-none w-full">
+              <span class="text-[10px] sm:text-xs font-extrabold">${card.ar}</span>
+              <span class="text-sm sm:text-base leading-none">${card.symbol}</span>
+            </div>
+            ${face}
+          ` : `
             <div class="flex items-center justify-between leading-none w-full">
               <span class="text-sm sm:text-base font-black">${card.label}</span>
               <span class="text-sm sm:text-base leading-none">${card.symbol}</span>
@@ -1120,6 +1289,9 @@
       }
 
       // Bind Buttons
+      document.getElementById('btn-theme').addEventListener('click', openThemeModal);
+      document.getElementById('close-theme').addEventListener('click', () => hideModal('theme-modal'));
+      applyTheme(currentTheme);
       document.getElementById('btn-pass').addEventListener('click', () => passTurn(0));
       document.getElementById('btn-restart').addEventListener('click', startNewGame);
       document.getElementById('btn-play-again').addEventListener('click', startNewGame);
