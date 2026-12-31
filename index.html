@@ -425,7 +425,7 @@
       z-index: 20;
     }
     .playing-card.playable:active { transform: translateY(-4px) scale(0.98); }
-    .playing-card.unplayable { opacity: 0.62; filter: saturate(0.7); cursor: not-allowed; }
+    .playing-card.unplayable { filter: saturate(0.6) brightness(0.72); cursor: not-allowed; }
 
     .card-top { display: flex; align-items: center; justify-content: space-between; width: 100%; line-height: 1; }
     .card-rank { font-size: 13px; font-weight: 900; }
@@ -527,12 +527,20 @@
     /* Hand Scroller */
     .player-hand {
       width: 100%; min-height: 126px;
-      display: flex; align-items: flex-end; gap: 7px;
+      display: flex; align-items: flex-end;
       padding: 28px 8px 12px;
       overflow-x: auto;
     }
     .player-hand > :first-child { margin-inline-start: auto; }
     .player-hand > :last-child { margin-inline-end: auto; }
+
+    /* Overlapping hand: rank and suit stacked on the edge that stays visible */
+    .hand-card .card-top {
+      position: absolute; top: 5px; right: 4px; width: auto; min-width: 20px;
+      flex-direction: column; gap: 2px; z-index: 1;
+    }
+    .hand-card .face-art { flex: none; height: calc(100% - 28px); margin-top: auto; }
+    .hand-card .card-center { margin-top: auto; }
     .hand-done-msg {
       margin: auto; font-size: 14px; font-weight: 800; color: #fde68a;
       background: rgba(0, 0, 0, 0.28);
@@ -723,6 +731,15 @@
     .sub-heading { font-size: 12px; font-weight: 800; color: #fde68a; margin: 14px 0 6px; text-align: right; }
 
     /* ===== Responsive Breakpoints ===== */
+    /* Phones: fit all nine columns without side scrolling */
+    @media (max-width: 639px) {
+      .board-wrap { padding: 6px; }
+      .board-lanes { min-width: 0; }
+      .board-row { grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 2px; }
+      .playing-card.board-card { padding: 2px; }
+      .suit-cell .nm { font-size: 7px; }
+    }
+
     @media (min-width: 640px) {
       .brand-sub { display: block; }
       .status-wrap { order: 2; width: auto; flex: 1; margin: 0 6px; }
@@ -746,7 +763,7 @@
       .card-sym-sm { font-size: 16px; }
       .card-center { font-size: 30px; }
       .card-ar { font-size: 11px; }
-      .player-hand { min-height: 146px; gap: 10px; }
+      .player-hand { min-height: 146px; }
     }
 
     @media (min-width: 768px) {
@@ -1642,8 +1659,37 @@
       function sfxDeal() { for (let i = 0; i < 4; i++) playTone(320 + i * 35, 0.05, 'triangle', 0.05, i * 0.055); }
       function sfxTick(urgent = false) { playTone(urgent ? 880 : 660, 0.05, 'sine', urgent ? 0.06 : 0.04, 0); }
       function sfxReact() { playTone(587.33, 0.06, 'sine', 0.045, 0); }
+      // Applause: many short bursts of filtered noise, one per clap
+      function sfxApplause(seconds = 3) {
+        try {
+          const ctx = ensureAudio();
+          if (!ctx) return;
+          const noise = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 0.04), ctx.sampleRate);
+          const data = noise.getChannelData(0);
+          for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / data.length, 3);
+          for (let i = 0; i < seconds * 55; i++) {
+            const t = Math.random() * seconds;
+            const src = ctx.createBufferSource();
+            const filter = ctx.createBiquadFilter();
+            const gain = ctx.createGain();
+            src.buffer = noise;
+            filter.type = 'bandpass';
+            filter.frequency.value = 900 + Math.random() * 1600;
+            filter.Q.value = 0.8;
+            gain.gain.value = 0.22 * Math.min(1, 0.3 + t * 2, seconds - t);
+            src.connect(filter);
+            filter.connect(gain);
+            gain.connect(ctx.destination);
+            src.start(ctx.currentTime + t);
+          }
+        } catch (_) {}
+      }
+
       function sfxFinishRank(rank) {
-        if (rank === 1) [523.25, 659.25, 783.99].forEach((f, i) => playTone(f, 0.16, 'triangle', 0.09, i * 0.08));
+        if (rank === 1) {
+          [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => playTone(f, 0.24, 'triangle', 0.11, i * 0.11));
+          sfxApplause();
+        }
         else if (rank <= 3) [440, 554.37].forEach((f, i) => playTone(f, 0.14, 'triangle', 0.08, i * 0.08));
       }
       function sfxWin(isWinner) {
@@ -2680,7 +2726,20 @@
           if (canPlay) btn.addEventListener('click', () => requestPlayCard(card.key));
           handEl.appendChild(btn);
         }
+        layoutHand();
       }
+
+      // Overlap the cards just enough for all of them to fit on screen
+      function layoutHand() {
+        const handEl = document.getElementById('player-hand');
+        const cards = handEl.querySelectorAll('.hand-card');
+        if (cards.length < 2 || !handEl.clientWidth) return;
+        const style = getComputedStyle(handEl);
+        const room = handEl.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+        const gap = Math.min(7, Math.floor((room - cards.length * cards[0].offsetWidth) / (cards.length - 1)));
+        for (let i = 1; i < cards.length; i++) cards[i].style.marginInlineStart = `${gap}px`;
+      }
+      window.addEventListener('resize', layoutHand);
 
       function render() {
         document.getElementById('status-banner').textContent = state.statusText;
