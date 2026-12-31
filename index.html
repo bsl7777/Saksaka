@@ -36,7 +36,7 @@
     }
 
     * { user-select: none; }
-    input, select { user-select: text; font-family: inherit; }
+    input, select { -webkit-user-select: text; user-select: text; font-family: inherit; }
     button { font-family: inherit; cursor: pointer; }
     button:disabled { cursor: not-allowed; }
 
@@ -992,7 +992,8 @@
         <div class="divider">أو انضم برمز طاولة</div>
 
         <div style="display:flex; gap:8px;">
-          <input id="join-room-code" type="text" maxlength="8" placeholder="رمز الطاولة (مثال: K7M4P)" dir="ltr" class="text-input code" style="flex:1" />
+          <input id="join-room-code" type="text" lang="en" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="K7M4P" dir="ltr" class="text-input code" style="flex:1; min-width:0; font-size:16px" />
+          <button id="btn-paste-code" type="button" class="btn-secondary" style="flex:0 0 auto;">لصق</button>
           <button id="btn-join-room" class="btn-primary indigo" style="flex:0 0 auto;">انضمام</button>
         </div>
 
@@ -1186,15 +1187,8 @@
       const POINTS_BY_RANK = [3, 2, 1, 0];
       const ALLOWED_REACTIONS = ['👏', '😂', '🔥', '⏱', '😅', '👑'];
 
-      const PEER_CONFIG = {
-        config: {
-          iceServers: [
-            { urls: 'stun:stun.l.google.com:19302' },
-            { urls: 'stun:stun1.l.google.com:19302' },
-            { urls: 'stun:stun2.l.google.com:19302' }
-          ]
-        }
-      };
+      // No custom iceServers: PeerJS defaults include a TURN relay, needed on many mobile networks
+      const PEER_CONFIG = {};
 
       const SUITS = [
         { id: 'spades',   symbol: '♠', name: 'السبيت',  color: 'black' },
@@ -2358,7 +2352,9 @@
         });
 
         newPeer.on('connection', handleIncomingGuest);
+        keepPeerAlive(newPeer);
         newPeer.on('error', err => {
+          if (state.mode === 'online' && state.roomCode === code) return;
           btn.disabled = false;
           btn.textContent = 'إنشاء طاولة جديدة ✨';
           showOnlineError(err && err.type === 'unavailable-id'
@@ -2367,6 +2363,15 @@
           cleanupPeer();
         });
       }
+
+      function keepPeerAlive(p) {
+        p.on('disconnected', () => setTimeout(() => {
+          if (p === peer && !p.destroyed && p.disconnected) p.reconnect();
+        }, 1000));
+      }
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden && peer && !peer.destroyed && peer.disconnected) peer.reconnect();
+      });
 
       function handleIncomingGuest(conn) {
         let assignedSeat = null;
@@ -2507,7 +2512,18 @@
           });
         });
 
+        keepPeerAlive(newPeer);
+        // do not leave the button stuck if the two devices cannot reach each other
+        const joinTimeout = setTimeout(() => {
+          if (settled || peer !== newPeer) return;
+          resetBtn();
+          cleanupPeer();
+          showOnlineError('ما قدرنا نوصل للطاولة. خل صفحة المضيف مفتوحة، أو جربوا الاثنين على نفس الواي فاي.');
+        }, 20000);
+
         newPeer.on('error', err => {
+          if (settled) return;
+          clearTimeout(joinTimeout);
           resetBtn();
           if (!settled) {
             showOnlineError(err && err.type === 'peer-unavailable'
@@ -2941,6 +2957,20 @@
       }
       document.getElementById('join-room-code').addEventListener('keydown', e => {
         if (e.key === 'Enter') joinOnlineRoom(e.target.value);
+      });
+
+      // Paste a code, a share link or a whole invite message
+      const extractRoomCode = text => {
+        const t = String(text || '');
+        const m = t.match(/room=([A-Za-z0-9]+)/) || t.match(/رمز الطاولة:\s*([A-Za-z0-9]+)/);
+        return (m ? m[1] : t).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+      };
+      document.getElementById('btn-paste-code').addEventListener('click', async () => {
+        try {
+          document.getElementById('join-room-code').value = extractRoomCode(await navigator.clipboard.readText());
+        } catch (_) {
+          showOnlineError('المتصفح منع اللصق. اضغط مطولاً داخل الخانة واختر لصق.');
+        }
       });
 
       // Reaction buttons
