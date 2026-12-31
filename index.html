@@ -114,6 +114,10 @@
       cursor: not-allowed;
     }
 
+    /* Center the hand without clipping it when it overflows */
+    #player-hand > :first-child { margin-inline-start: auto; }
+    #player-hand > :last-child { margin-inline-end: auto; }
+
     /* Table Slot */
     .table-slot {
       border-radius: 8px;
@@ -334,7 +338,7 @@
           </div>
 
           <!-- Human Hand Cards -->
-          <div id="player-hand" class="w-full min-h-[104px] sm:min-h-[126px] flex items-end justify-center gap-1.5 sm:gap-2.5 px-2 pb-1 pt-4 overflow-x-auto custom-scroll">
+          <div id="player-hand" class="w-full min-h-[104px] sm:min-h-[126px] flex items-end gap-1.5 sm:gap-2.5 px-2 pb-1 pt-4 overflow-x-auto custom-scroll">
             <!-- Populated dynamically -->
           </div>
         </div>
@@ -509,7 +513,8 @@
         winner: null,
         soundEnabled: true,
         lastPlayedKey: null,
-        aiTimer: null
+        aiTimer: null,
+        winnerTimer: null
       };
 
       // ============================================================
@@ -681,6 +686,11 @@
           state.aiTimer = null;
         }
 
+        if (state.winnerTimer) {
+          clearTimeout(state.winnerTimer);
+          state.winnerTimer = null;
+        }
+
         const deck = shuffle(createDeck());
         state.hands = [[], [], [], []];
         for (let i = 0; i < deck.length; i++) {
@@ -701,9 +711,7 @@
         const jackHolders = [0, 1, 2, 3].filter(p =>
           state.hands[p].some(c => c.value === JACK_VALUE)
         );
-        state.currentPlayer = jackHolders.includes(0)
-          ? 0
-          : jackHolders[Math.floor(Math.random() * jackHolders.length)];
+        state.currentPlayer = jackHolders[Math.floor(Math.random() * jackHolders.length)];
 
         hideModal('winner-modal');
         clearAllBadges();
@@ -757,7 +765,7 @@
           state.gameOver = true;
           state.winner = playerIdx;
           render();
-          setTimeout(() => showWinnerModal(playerIdx), 450);
+          state.winnerTimer = setTimeout(() => showWinnerModal(playerIdx), 450);
           return;
         }
 
@@ -1068,6 +1076,12 @@
         showToast('تم حفظ أسماء اللاعبين ✅');
       }
 
+      function escapeHtml(text) {
+        const el = document.createElement('div');
+        el.textContent = text;
+        return el.innerHTML;
+      }
+
       function showWinnerModal(winnerIdx) {
         const isHuman = winnerIdx === 0;
         sfxWin(isHuman);
@@ -1094,7 +1108,7 @@
               <span class="w-6 h-6 rounded-full flex items-center justify-center text-xs font-black ${
                 rank === 0 ? 'bg-amber-400 text-stone-950' : 'bg-white/15 text-white'
               }">${rank + 1}</span>
-              <span class="font-extrabold text-sm">${s.name}</span>
+              <span class="font-extrabold text-sm">${escapeHtml(s.name)}</span>
             </div>
             <span class="text-xs font-bold ${s.left === 0 ? 'text-amber-300' : 'text-emerald-200/80'}">
               ${s.left === 0 ? 'خلّص أوراقه!' : `متبقي ${s.left} ${s.left === 1 ? 'ورقة' : 'ورقات'}`}
