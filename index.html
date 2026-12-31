@@ -812,6 +812,7 @@
       <button id="btn-theme" class="hdr-btn" title="تغيير الثيم">الثيم 🎨</button>
       <button id="btn-rules" class="hdr-btn">القواعد</button>
       <button id="btn-restart" class="hdr-btn amber">جولة جديدة</button>
+      <button id="btn-new-game" class="hdr-btn" title="تصفير النقاط والبدء من جديد">لعبة جديدة</button>
     </div>
   </header>
 
@@ -1163,6 +1164,7 @@
         <button id="btn-close-winner" class="btn-secondary">عرض الطاولة</button>
         <button id="btn-play-again" class="btn-primary">جولة جديدة 🔄</button>
       </div>
+      <button id="btn-winner-new-game" class="btn-secondary" style="width:100%; margin-top:8px;">لعبة جديدة (تصفير النقاط)</button>
       <p id="winner-wait-host" class="hidden" style="font-size:12px; font-weight:800; color:#fde68a; margin:12px 0 0;">بانتظار المضيف لبدء جولة جديدة...</p>
     </div>
   </div>
@@ -1647,48 +1649,87 @@
       }
 
       function sfxCardPlace(isJack = false) {
-        if (isJack) {
-          playTone(392, 0.09, 'triangle', 0.1, 0);
-          playTone(523.25, 0.14, 'triangle', 0.1, 0.05);
-        } else {
-          playTone(260, 0.06, 'sine', 0.09, 0);
-          playTone(420, 0.05, 'triangle', 0.06, 0.02);
-        }
+        playSamples(makePaper);
+        if (isJack) playTone(523.25, 0.12, 'triangle', 0.05, 0.1);
       }
       function sfxPass() { playTone(220, 0.1, 'sine', 0.07, 0); playTone(175, 0.14, 'sine', 0.07, 0.07); }
-      function sfxDeal() { for (let i = 0; i < 4; i++) playTone(320 + i * 35, 0.05, 'triangle', 0.05, i * 0.055); }
+      function sfxDeal() { for (let i = 0; i < 6; i++) playSamples(makePaper, i * 0.09); }
       function sfxTick(urgent = false) { playTone(urgent ? 880 : 660, 0.05, 'sine', urgent ? 0.06 : 0.04, 0); }
       function sfxReact() { playTone(587.33, 0.06, 'sine', 0.045, 0); }
-      // Applause: many short bursts of filtered noise, one per clap
-      function sfxApplause(seconds = 3) {
+      // ---------- Noise-based sounds (applause and paper) ----------
+      // Band-pass filtered noise burst mixed into `out`, starting at sample `start`
+      function addBurst(out, rate, start, length, freq, q, amp, envelope) {
+        const w = 2 * Math.PI * freq / rate;
+        const alpha = Math.sin(w) / (2 * q);
+        const a0 = 1 + alpha, a1 = -2 * Math.cos(w), a2 = 1 - alpha;
+        let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+        const n = Math.floor(length * rate);
+        for (let i = 0; i < n && start + i < out.length; i++) {
+          const x = Math.random() * 2 - 1;
+          const y = (alpha * (x - x2) - a1 * y1 - a2 * y2) / a0;
+          x2 = x1; x1 = x; y2 = y1; y1 = y;
+          out[start + i] += y * amp * envelope(i / rate);
+        }
+      }
+
+      function normalize(out, peak) {
+        let max = 0;
+        for (const v of out) max = Math.max(max, Math.abs(v));
+        if (max > 0) for (let i = 0; i < out.length; i++) out[i] *= peak / max;
+        return out;
+      }
+
+      // A small crowd: every person claps at their own pace, pitch and loudness
+      function makeApplause(rate, seconds = 3.5) {
+        const out = new Float32Array(Math.floor(rate * (seconds + 0.4)));
+        for (let person = 0; person < 22; person++) {
+          const pitch = 800 + Math.random() * 1500;
+          const loud = 0.35 + Math.random() * 0.65;
+          const period = 0.2 + Math.random() * 0.11;
+          const stop = seconds * (0.65 + Math.random() * 0.35);
+          for (let t = Math.random() * 0.35; t < stop; t += period * (0.9 + Math.random() * 0.2)) {
+            const level = loud * Math.min(1, 0.4 + t * 1.5) * Math.min(1, (stop - t) / 0.8 + 0.15);
+            addBurst(out, rate, Math.floor(t * rate), 0.045, pitch * (0.93 + Math.random() * 0.14), 1.4, level,
+              s => Math.min(1, s / 0.0008) * Math.exp(-s / 0.007));
+          }
+        }
+        // short room echo
+        [[0.029, 0.28], [0.047, 0.2], [0.083, 0.12]].forEach(([delay, gain]) => {
+          const d = Math.floor(delay * rate);
+          for (let i = out.length - 1; i >= d; i--) out[i] += out[i - d] * gain;
+        });
+        return normalize(out, 0.7);
+      }
+
+      // A card sliding off the deck and landing on the table
+      function makePaper(rate) {
+        const out = new Float32Array(Math.floor(rate * 0.16));
+        addBurst(out, rate, 0, 0.11, 3800, 0.7, 0.6,
+          s => Math.sin(Math.PI * Math.min(1, s / 0.11)) ** 1.5 * (0.75 + 0.25 * Math.random()));
+        const land = Math.floor(0.09 * rate);
+        addBurst(out, rate, land, 0.05, 1900, 0.8, 1, s => Math.exp(-s / 0.008));
+        addBurst(out, rate, land, 0.05, 320, 1.2, 0.8, s => Math.exp(-s / 0.012));
+        return normalize(out, 0.5);
+      }
+
+      function playSamples(makeData, delay = 0) {
         try {
           const ctx = ensureAudio();
           if (!ctx) return;
-          const noise = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 0.04), ctx.sampleRate);
-          const data = noise.getChannelData(0);
-          for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / data.length, 3);
-          for (let i = 0; i < seconds * 55; i++) {
-            const t = Math.random() * seconds;
-            const src = ctx.createBufferSource();
-            const filter = ctx.createBiquadFilter();
-            const gain = ctx.createGain();
-            src.buffer = noise;
-            filter.type = 'bandpass';
-            filter.frequency.value = 900 + Math.random() * 1600;
-            filter.Q.value = 0.8;
-            gain.gain.value = 0.22 * Math.min(1, 0.3 + t * 2, seconds - t);
-            src.connect(filter);
-            filter.connect(gain);
-            gain.connect(ctx.destination);
-            src.start(ctx.currentTime + t);
-          }
+          const data = makeData(ctx.sampleRate);
+          const buffer = ctx.createBuffer(1, data.length, ctx.sampleRate);
+          buffer.getChannelData(0).set(data);
+          const source = ctx.createBufferSource();
+          source.buffer = buffer;
+          source.connect(ctx.destination);
+          source.start(ctx.currentTime + delay);
         } catch (_) {}
       }
 
       function sfxFinishRank(rank) {
         if (rank === 1) {
           [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => playTone(f, 0.24, 'triangle', 0.11, i * 0.11));
-          sfxApplause();
+          playSamples(makeApplause, 0.35);
         }
         else if (rank <= 3) [440, 554.37].forEach((f, i) => playTone(f, 0.14, 'triangle', 0.08, i * 0.08));
       }
@@ -2749,6 +2790,7 @@
         renderHumanPlayer();
         updateTimerUI();
         document.getElementById('btn-restart').classList.toggle('hidden', state.mode === 'online' && state.role === 'guest');
+        document.getElementById('btn-new-game').classList.toggle('hidden', state.mode === 'online' && state.role === 'guest');
       }
 
       // ============================================================
@@ -2878,6 +2920,7 @@
         const isGuest = state.mode === 'online' && state.role === 'guest';
         document.getElementById('btn-play-again').classList.toggle('hidden', isGuest);
         document.getElementById('winner-wait-host').classList.toggle('hidden', !isGuest);
+        document.getElementById('btn-winner-new-game').classList.toggle('hidden', isGuest);
         showModal('winner-modal');
       }
 
@@ -2942,6 +2985,17 @@
         hideModal('settings-modal');
         if (isHostAuthority()) startNewRound();
       });
+
+      // New game: clear the points, then deal a new round
+      const startNewGame = () => {
+        if (!isHostAuthority()) return;
+        if (!window.confirm('لعبة جديدة؟ راح تتصفر كل النقاط.')) return;
+        state.tournament = createEmptyTournament();
+        if (state.mode === 'solo') saveSoloTournament(state.tournament);
+        startNewRound();
+      };
+      document.getElementById('btn-new-game').addEventListener('click', startNewGame);
+      document.getElementById('btn-winner-new-game').addEventListener('click', startNewGame);
 
       document.getElementById('btn-pass').addEventListener('click', requestPassTurn);
       document.getElementById('btn-auto-finish').addEventListener('click', requestAutoFinish);
