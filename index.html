@@ -47,6 +47,7 @@
       background: radial-gradient(circle at 50% 35%, #1d2b24 0%, #0d1511 100%);
       color: #f8fafc;
       min-height: 100vh;
+      min-height: 100dvh;
       display: flex;
       flex-direction: column;
       overflow-x: hidden;
@@ -638,6 +639,7 @@
     .btn-primary:active:not(:disabled) { transform: scale(0.97); }
     .btn-primary.emerald { background: linear-gradient(90deg, #34d399, #10b981); }
     .btn-primary.indigo { background: #6366f1; color: #fff; }
+    .btn-primary.danger { background: linear-gradient(90deg, #f43f5e, #be123c); color: #fff; }
     .btn-primary.full { width: 100%; display: block; }
 
     .btn-secondary {
@@ -738,6 +740,29 @@
       .board-row { grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 2px; }
       .playing-card.board-card { padding: 2px; }
       .suit-cell .nm { font-size: 7px; }
+    }
+
+    @media (max-width: 560px) {
+      .app-header { gap: 6px; padding: 8px 8px 4px; }
+      .brand { flex: 0 0 auto; gap: 7px; }
+      .brand-logo { width: 32px; height: 32px; border-radius: 10px; font-size: 17px; }
+      .brand-title { font-size: 17px; }
+      .header-actions {
+        order: 2; flex: 1 1 auto; min-width: 0;
+        flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden;
+        justify-content: flex-start; gap: 4px; padding-bottom: 2px;
+        scrollbar-width: none; -webkit-overflow-scrolling: touch;
+      }
+      .header-actions::-webkit-scrollbar { display: none; }
+      .hdr-btn { flex: 0 0 auto; padding: 6px 8px; font-size: 11px; border-radius: 10px; }
+      .hdr-btn.icon { padding: 6px 7px; font-size: 13px; }
+      .status-wrap { order: 3; }
+      .main-wrap { padding: 0 6px calc(8px + env(safe-area-inset-bottom)); }
+      .player-hand {
+        min-height: 112px;
+        padding: 22px 6px calc(10px + env(safe-area-inset-bottom));
+      }
+      .playing-card.hand-card { width: 54px; height: 80px; }
     }
 
     @media (min-width: 640px) {
@@ -1060,7 +1085,15 @@
         <button type="button" class="rule-choice" data-rule="hearts">ولد الهاص (J♥)</button>
         <button type="button" class="rule-choice" data-rule="clubs">ولد الشيريا (J♣)</button>
       </div>
-      <p id="settings-guest-note" class="hidden" style="font-size:11px; color:#fde68a; margin:10px 0 0; text-align:center;">المضيف هو من يختار قاعدة بداية الجولة في الطاولة.</p>
+      <p id="settings-guest-note" class="hidden" style="font-size:11px; color:#fde68a; margin:10px 0 0; text-align:center;">المضيف هو من يختار قاعدة بداية الجولة وصعوبة البوتات في الطاولة.</p>
+
+      <div class="sub-heading">صعوبة البوتات 🤖</div>
+      <div id="difficulty-grid" class="rule-grid" style="grid-template-columns: repeat(3, minmax(0, 1fr));">
+        <button type="button" class="rule-choice" data-difficulty="easy">سهل</button>
+        <button type="button" class="rule-choice" data-difficulty="medium">متوسط</button>
+        <button type="button" class="rule-choice" data-difficulty="hard">صعب</button>
+      </div>
+      <p class="modal-desc" style="margin:8px 0 0; font-size:11px;">في السهل والمتوسط قد يختار البوت أحيانًا حركة جيدة بدل الأفضل دائمًا، فيصير اللعب أعدل وأقل توقعًا.</p>
 
       <div class="btn-row">
         <button id="btn-settings-restart" class="btn-secondary emerald">تطبيق وبدء جولة جديدة</button>
@@ -1139,9 +1172,9 @@
   <!-- Confirm Restart Modal -->
   <div id="confirm-modal" class="modal-backdrop" data-closable="true">
     <div class="modal-card compact">
-      <div style="font-size:34px; margin-bottom:6px;">🔄</div>
-      <h2 class="modal-title" style="font-size:18px; margin-bottom:6px;">بدء جولة جديدة؟</h2>
-      <p class="modal-desc" style="margin-bottom:16px;">الجولة الحالية لم تنتهِ بعد، هل تريد إعادة التوزيع؟</p>
+      <div id="confirm-icon" style="font-size:34px; margin-bottom:6px;">🔄</div>
+      <h2 id="confirm-title" class="modal-title" style="font-size:18px; margin-bottom:6px;">بدء جولة جديدة؟</h2>
+      <p id="confirm-text" class="modal-desc" style="margin-bottom:16px;">الجولة الحالية لم تنتهِ بعد، هل تريد إعادة التوزيع؟</p>
       <div class="btn-row" style="margin-top:0;">
         <button id="btn-confirm-cancel" class="btn-secondary" style="flex:1;">إلغاء</button>
         <button id="btn-confirm-ok" class="btn-primary">نعم، جولة جديدة</button>
@@ -1179,6 +1212,10 @@
       const STORAGE_KEY_THEME = 'saksaka_theme_v1';
       const STORAGE_KEY_RULE = 'saksaka_start_rule_v1';
       const STORAGE_KEY_SCORES = 'saksaka_tournament_v1';
+      const STORAGE_KEY_SEEN_RULES = 'saksaka-seen-rules-v1';
+      const STORAGE_KEY_DIFFICULTY = 'saksaka_bot_difficulty_v1';
+      const BOT_DIFFICULTY_EPSILON = { easy: 0.25, medium: 0.12, hard: 0 };
+      const BOT_DIFFICULTY_LABELS = { easy: 'سهل', medium: 'متوسط', hard: 'صعب' };
       const SESSION_KEY_CLIENT_ID = 'saksaka_client_id_v1';
       const DEFAULT_NAMES = ['باسل', 'أبو بدر', 'أبو صالح', 'عبد الله'];
       const PEER_PREFIX = 'saksaka-table-v1-';
@@ -1266,6 +1303,22 @@
 
       function saveStartRule(rule) {
         try { localStorage.setItem(STORAGE_KEY_RULE, rule); } catch (_) {}
+      }
+
+      function loadBotDifficulty() {
+        try {
+          const d = localStorage.getItem(STORAGE_KEY_DIFFICULTY);
+          if (d && Object.prototype.hasOwnProperty.call(BOT_DIFFICULTY_EPSILON, d)) return d;
+        } catch (_) {}
+        return 'medium';
+      }
+
+      function saveBotDifficulty(difficulty) {
+        try { localStorage.setItem(STORAGE_KEY_DIFFICULTY, difficulty); } catch (_) {}
+      }
+
+      function markRulesSeen() {
+        try { localStorage.setItem(STORAGE_KEY_SEEN_RULES, '1'); } catch (_) {}
       }
 
       function createEmptyTournament() {
@@ -1485,6 +1538,7 @@
         currentPlayer: 0,
         isFirstMove: true,
         startRule: loadStartRule(), // 'any' | 'diamonds' | 'spades' | 'hearts' | 'clubs'
+        botDifficulty: loadBotDifficulty(), // 'easy' | 'medium' | 'hard' (host/local bots only)
         tournament: loadSoloTournament(),
         finishOrder: [],
         gameOver: false,
@@ -1803,8 +1857,7 @@
       }
 
       function pickBestAiCard(hand, playable) {
-        let bestCard = playable[0];
-        let bestScore = -999;
+        const scored = [];
         for (const c of playable) {
           let score = 0;
           if (c.value === JACK_VALUE) {
@@ -1817,9 +1870,18 @@
             const behind = hand.filter(x => x.suit === c.suit && (isAbove ? x.value > c.value : x.value < c.value));
             score += dist * 1.2 + behind.length * 2.2;
           }
-          if (score > bestScore) { bestScore = score; bestCard = c; }
+          scored.push({ card: c, score });
         }
-        return bestCard;
+        scored.sort((a, b) => b.score - a.score);
+        // Controlled imperfection: on easy/medium the bot sometimes picks
+        // randomly among its top-3 moves instead of always the single best,
+        // so no bot plays perfectly every turn. Hard (epsilon 0) is unchanged.
+        const epsilon = BOT_DIFFICULTY_EPSILON[state.botDifficulty] ?? 0.12;
+        if (epsilon > 0 && scored.length > 1 && Math.random() < epsilon) {
+          const top = scored.slice(0, 3);
+          return top[Math.floor(Math.random() * top.length)].card;
+        }
+        return scored[0].card;
       }
 
       // ============================================================
@@ -2839,6 +2901,25 @@
         `).join('');
       }
 
+      let pendingConfirmAction = null;
+      function showConfirmDialog({ icon = '🔄', title, text, okLabel, danger = false, onConfirm }) {
+        pendingConfirmAction = typeof onConfirm === 'function' ? onConfirm : null;
+        document.getElementById('confirm-icon').textContent = icon;
+        document.getElementById('confirm-title').textContent = title;
+        document.getElementById('confirm-text').textContent = text;
+        const okBtn = document.getElementById('btn-confirm-ok');
+        okBtn.textContent = okLabel;
+        okBtn.classList.toggle('danger', danger);
+        showModal('confirm-modal');
+      }
+
+      function tournamentSummaryText() {
+        const names = [0, 1, 2, 3].map(i => state.seats[i]?.name || playerNames[i]);
+        const pts = state.tournament.points;
+        return `النقاط الحالية بعد ${state.tournament.rounds} جولة: ` +
+          names.map((n, i) => `${n} ${pts[i] || 0}`).join(' • ') + '.';
+      }
+
       function openScoresModal() {
         document.getElementById('scores-subtitle').textContent = state.tournament.rounds > 0
           ? `عدد الجولات المكتملة: ${state.tournament.rounds} • (الأول 3 • الثاني 2 • الثالث 1 • الأخير 0)`
@@ -2852,6 +2933,10 @@
         const isGuest = state.mode === 'online' && state.role === 'guest';
         document.querySelectorAll('#start-rule-grid .rule-choice').forEach(btn => {
           btn.classList.toggle('selected', btn.dataset.rule === state.startRule);
+          btn.disabled = isGuest;
+        });
+        document.querySelectorAll('#difficulty-grid .rule-choice').forEach(btn => {
+          btn.classList.toggle('selected', btn.dataset.difficulty === state.botDifficulty);
           btn.disabled = isGuest;
         });
         document.getElementById('settings-guest-note').classList.toggle('hidden', !isGuest);
@@ -2942,10 +3027,17 @@
 
       // Close modals via backdrop / Escape
       document.querySelectorAll('[data-closable="true"]').forEach(m => {
-        m.addEventListener('click', e => { if (e.target === m) hideModal(m.id); });
+        m.addEventListener('click', e => {
+          if (e.target !== m) return;
+          if (m.id === 'confirm-modal') pendingConfirmAction = null;
+          if (m.id === 'rules-modal') markRulesSeen();
+          hideModal(m.id);
+        });
       });
       document.addEventListener('keydown', e => {
         if (e.key !== 'Escape') return;
+        pendingConfirmAction = null;
+        markRulesSeen();
         ['online-modal', 'scores-modal', 'settings-modal', 'names-modal', 'theme-modal', 'rules-modal', 'confirm-modal']
           .forEach(id => hideModal(id));
       });
@@ -2990,6 +3082,17 @@
         });
       });
 
+      // Bot difficulty choices (host/local setting; guests cannot change it)
+      document.querySelectorAll('#difficulty-grid .rule-choice').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (state.mode === 'online' && state.role === 'guest') return;
+          state.botDifficulty = btn.dataset.difficulty;
+          saveBotDifficulty(state.botDifficulty);
+          document.querySelectorAll('#difficulty-grid .rule-choice').forEach(b => b.classList.toggle('selected', b === btn));
+          showToast(`صعوبة البوتات: ${BOT_DIFFICULTY_LABELS[state.botDifficulty]}`);
+        });
+      });
+
       // Button Bindings
       document.getElementById('btn-theme').addEventListener('click', openThemeModal);
       document.getElementById('close-theme').addEventListener('click', () => hideModal('theme-modal'));
@@ -3000,12 +3103,21 @@
       document.getElementById('btn-close-scores-ok').addEventListener('click', () => hideModal('scores-modal'));
       document.getElementById('btn-reset-scores').addEventListener('click', () => {
         if (state.mode === 'online' && state.role === 'guest') return;
-        state.tournament = createEmptyTournament();
-        if (state.mode === 'solo') saveSoloTournament(state.tournament);
-        else broadcastStateToAll();
-        render();
-        openScoresModal();
-        showToast('تم تصفير نقاط البطولة ✅');
+        showConfirmDialog({
+          icon: '🏆',
+          title: 'تصفير نقاط البطولة؟',
+          text: `${tournamentSummaryText()} راح تتصفر كل النقاط والجولات ولا يمكن التراجع.`,
+          okLabel: 'نعم، صفّر النقاط',
+          danger: true,
+          onConfirm: () => {
+            state.tournament = createEmptyTournament();
+            if (state.mode === 'solo') saveSoloTournament(state.tournament);
+            else broadcastStateToAll();
+            render();
+            openScoresModal();
+            showToast('تم تصفير نقاط البطولة ✅');
+          }
+        });
       });
 
       document.getElementById('btn-settings').addEventListener('click', openSettingsModal);
@@ -3019,10 +3131,18 @@
       // New game: clear the points, then deal a new round
       const startNewGame = () => {
         if (!isHostAuthority()) return;
-        if (!window.confirm('لعبة جديدة؟ راح تتصفر كل النقاط.')) return;
-        state.tournament = createEmptyTournament();
-        if (state.mode === 'solo') saveSoloTournament(state.tournament);
-        startNewRound();
+        showConfirmDialog({
+          icon: '🆕',
+          title: 'بدء لعبة جديدة؟',
+          text: `${tournamentSummaryText()} راح تتصفر كل النقاط وتبدأ بطولة جديدة.`,
+          okLabel: 'نعم، لعبة جديدة',
+          danger: true,
+          onConfirm: () => {
+            state.tournament = createEmptyTournament();
+            if (state.mode === 'solo') saveSoloTournament(state.tournament);
+            startNewRound();
+          }
+        });
       };
       document.getElementById('btn-new-game').addEventListener('click', startNewGame);
       document.getElementById('btn-winner-new-game').addEventListener('click', startNewGame);
@@ -3031,14 +3151,29 @@
       document.getElementById('btn-auto-finish').addEventListener('click', requestAutoFinish);
       document.getElementById('btn-restart').addEventListener('click', () => {
         if (!isHostAuthority()) return;
-        if (state.roundStarted && !state.gameOver) showModal('confirm-modal');
-        else startNewRound();
+        if (state.roundStarted && !state.gameOver) {
+          showConfirmDialog({
+            icon: '🔄',
+            title: 'بدء جولة جديدة؟',
+            text: 'الجولة الحالية لم تنتهِ بعد، هل تريد إعادة التوزيع؟',
+            okLabel: 'نعم، جولة جديدة',
+            onConfirm: () => startNewRound()
+          });
+        } else startNewRound();
       });
       document.getElementById('btn-play-again').addEventListener('click', startNewRound);
       document.getElementById('btn-close-winner').addEventListener('click', () => hideModal('winner-modal'));
 
-      document.getElementById('btn-confirm-cancel').addEventListener('click', () => hideModal('confirm-modal'));
-      document.getElementById('btn-confirm-ok').addEventListener('click', () => { hideModal('confirm-modal'); startNewRound(); });
+      document.getElementById('btn-confirm-cancel').addEventListener('click', () => {
+        pendingConfirmAction = null;
+        hideModal('confirm-modal');
+      });
+      document.getElementById('btn-confirm-ok').addEventListener('click', () => {
+        const action = pendingConfirmAction;
+        pendingConfirmAction = null;
+        hideModal('confirm-modal');
+        if (action) action();
+      });
 
       const openOnline = () => {
         showOnlineError('');
@@ -3065,7 +3200,7 @@
       document.getElementById('btn-leave-room').addEventListener('click', () => { hideModal('online-modal'); leaveOnlineRoom(true); });
 
       document.getElementById('btn-names').addEventListener('click', openNamesModal);
-      document.getElementById('btn-rules-names').addEventListener('click', () => { hideModal('rules-modal'); openNamesModal(); });
+      document.getElementById('btn-rules-names').addEventListener('click', () => { markRulesSeen(); hideModal('rules-modal'); openNamesModal(); });
       document.getElementById('close-names').addEventListener('click', () => hideModal('names-modal'));
       document.getElementById('btn-save-names').addEventListener('click', applySavedNames);
       document.getElementById('btn-reset-names').addEventListener('click', () => {
@@ -3077,8 +3212,8 @@
 
       document.getElementById('btn-share').addEventListener('click', shareCurrentGameOrRoom);
       document.getElementById('btn-rules').addEventListener('click', () => showModal('rules-modal'));
-      document.getElementById('close-rules').addEventListener('click', () => hideModal('rules-modal'));
-      document.getElementById('ok-rules').addEventListener('click', () => hideModal('rules-modal'));
+      document.getElementById('close-rules').addEventListener('click', () => { markRulesSeen(); hideModal('rules-modal'); });
+      document.getElementById('ok-rules').addEventListener('click', () => { markRulesSeen(); hideModal('rules-modal'); });
 
       document.getElementById('btn-sound').addEventListener('click', () => {
         state.soundEnabled = !state.soundEnabled;
@@ -3095,14 +3230,24 @@
       // Start on load
       window.addEventListener('load', () => {
         startNewRound();
+        let isTableInvite = false;
         try {
-          const roomParam = new URLSearchParams(window.location.search).get('room');
+          const params = new URLSearchParams(window.location.search);
+          const roomParam = params.get('room') || params.get('t');
           if (roomParam) {
+            isTableInvite = true;
             const clean = roomParam.trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
             if (clean) {
               document.getElementById('join-room-code').value = clean;
               openOnline();
             }
+          }
+        } catch (_) {}
+        // First visit only: show the rules once (never over a table invite).
+        try {
+          if (!isTableInvite && !localStorage.getItem(STORAGE_KEY_SEEN_RULES)) {
+            markRulesSeen();
+            showModal('rules-modal');
           }
         } catch (_) {}
       });
