@@ -829,6 +829,7 @@
       <button id="btn-sound" class="hdr-btn icon" title="تفعيل/كتم الصوت" aria-label="تفعيل أو كتم الصوت">
         <span id="sound-icon">🔊</span>
       </button>
+      <button id="btn-ambient" class="hdr-btn icon" title="تشغيل/إطفاء صوت الخلفية" aria-label="تشغيل أو إطفاء صوت الخلفية">🥁</button>
       <button id="btn-tables" class="hdr-btn indigo" title="إنشاء أو الانضمام إلى طاولة أونلاين">الطاولات 🌐</button>
       <button id="btn-scores" class="hdr-btn amber" title="جدول نقاط البطولة">النقاط 🏆 <span id="hdr-round-badge" class="tabular"></span></button>
       <button id="btn-settings" class="hdr-btn" title="إعدادات بداية الجولة" aria-label="الإعدادات">الإعدادات ⚙️</button>
@@ -960,7 +961,7 @@
           <div class="controls-bar">
             <div id="player-info-bar" class="player-info-bar">
               <span id="turn-dot" class="turn-dot"></span>
-              <span id="name-0" class="seat-name" style="font-size:13px">باسل</span>
+              <span id="name-0" class="seat-name" style="font-size:13px">أنت</span>
               <span id="count-0" class="player-count-pill">8 ورقات</span>
               <span id="pts-0" class="seat-pts tabular hidden">0 ن</span>
               <span id="timer-0" class="seat-timer hidden">10ث</span>
@@ -1009,7 +1010,7 @@
 
         <div class="field">
           <label for="online-player-name">اسمك على الطاولة</label>
-          <input id="online-player-name" type="text" maxlength="16" placeholder="مثال: باسل" class="text-input" />
+          <input id="online-player-name" type="text" maxlength="16" placeholder="اكتب اسمك" class="text-input" />
         </div>
 
         <button id="btn-create-room" class="btn-primary full">إنشاء طاولة جديدة ✨</button>
@@ -1087,6 +1088,20 @@
       </div>
       <p id="settings-guest-note" class="hidden" style="font-size:11px; color:#fde68a; margin:10px 0 0; text-align:center;">المضيف هو من يختار قاعدة بداية الجولة وصعوبة البوتات في الطاولة.</p>
 
+      <div class="sub-heading">نهاية اللعبة 🏁</div>
+      <div id="goal-type-grid" class="rule-grid" style="grid-template-columns: repeat(3, minmax(0, 1fr));">
+        <button type="button" class="rule-choice" data-goal="open">مفتوحة</button>
+        <button type="button" class="rule-choice" data-goal="rounds">عدد جولات</button>
+        <button type="button" class="rule-choice" data-goal="points">عدد نقاط</button>
+      </div>
+      <div id="goal-value-box" class="hidden" style="margin-top:8px;">
+        <div id="goal-presets" class="rule-grid" style="grid-template-columns: repeat(4, minmax(0, 1fr));"></div>
+        <div class="field" style="margin:8px 0 0;">
+          <label id="goal-custom-label" for="goal-custom">أو اكتب العدد</label>
+          <input id="goal-custom" type="number" inputmode="numeric" min="1" max="200" class="text-input" />
+        </div>
+      </div>
+
       <div class="sub-heading">صعوبة البوتات 🤖</div>
       <div id="difficulty-grid" class="rule-grid" style="grid-template-columns: repeat(3, minmax(0, 1fr));">
         <button type="button" class="rule-choice" data-difficulty="easy">سهل</button>
@@ -1113,24 +1128,24 @@
 
       <div class="field">
         <label for="input-name-0">اسمك (اللاعب 1 - أنت)</label>
-        <input id="input-name-0" type="text" maxlength="16" placeholder="مثال: باسل" class="text-input" />
+        <input id="input-name-0" type="text" maxlength="16" placeholder="اكتب اسمك" class="text-input" />
       </div>
       <div class="field bot-name-field">
         <label for="input-name-1" class="emerald">اللاعب 2 (يمين)</label>
-        <input id="input-name-1" type="text" maxlength="16" placeholder="مثال: أبو بدر" class="text-input" />
+        <input id="input-name-1" type="text" maxlength="16" placeholder="اسم اللاعب" class="text-input" />
       </div>
       <div class="field bot-name-field">
         <label for="input-name-2" class="emerald">اللاعب 3 (أعلى)</label>
-        <input id="input-name-2" type="text" maxlength="16" placeholder="مثال: أبو صالح" class="text-input" />
+        <input id="input-name-2" type="text" maxlength="16" placeholder="اسم اللاعب" class="text-input" />
       </div>
       <div class="field bot-name-field">
         <label for="input-name-3" class="emerald">اللاعب 4 (يسار)</label>
-        <input id="input-name-3" type="text" maxlength="16" placeholder="مثال: عبد الله" class="text-input" />
+        <input id="input-name-3" type="text" maxlength="16" placeholder="اسم اللاعب" class="text-input" />
       </div>
 
       <div class="btn-row">
         <button id="btn-save-names" class="btn-primary">حفظ الأسماء ✓</button>
-        <button id="btn-reset-names" class="btn-secondary">استعادة الافتراضي</button>
+        <button id="btn-reset-names" class="btn-secondary">أسماء عشوائية 🎲</button>
       </div>
     </div>
   </div>
@@ -1143,6 +1158,7 @@
         <button id="close-theme" class="modal-close" aria-label="إغلاق">✕</button>
       </div>
       <div id="theme-list" class="list-stack"></div>
+      <button id="btn-ambient-theme" type="button" class="btn-secondary full"></button>
     </div>
   </div>
 
@@ -1160,6 +1176,8 @@
         <li><span class="bullet">•</span><span><strong>الباس (مرور):</strong> إذا لم تكن لديك ورقة متاحة تضغط <strong>«باس (مرور)»</strong> مع إشارة واضحة على الطاولة.</span></li>
         <li><span class="bullet">•</span><span><strong>نهاية الجولة:</strong> تستمر حتى ينهي <strong>آخر لاعب</strong> جميع أوراقه، مع ترتيب من الأول إلى الرابع.</span></li>
         <li><span class="bullet">•</span><span><strong>البطولة والنقاط:</strong> الأول يحصل على 3 نقاط، الثاني 2، الثالث 1، والرابع 0، وتتراكم عبر الجولات.</span></li>
+        <li><span class="bullet">•</span><span><strong>نهاية اللعبة:</strong> من الإعدادات تختارها مفتوحة أو بعدد جولات أو نقاط، وعند التعادل على المركز الأول تُلعب جولة إضافية.</span></li>
+        <li><span class="bullet">•</span><span><strong>الجولة الجديدة أونلاين:</strong> تبدأ بعد موافقة الجميع، أو تلقائياً بعد 10 ثوانٍ.</span></li>
         <li><span class="bullet">•</span><span><strong>الطاولات أونلاين والمؤقت:</strong> عند وجود أكثر من لاعب حقيقي يشتغل مؤقت 10 ثوانٍ؛ وعند انتهائه تُلعب تلقائياً <strong>أقرب ورقة للولد (J)</strong> أو باس تلقائي.</span></li>
       </ul>
       <div class="btn-row">
@@ -1182,6 +1200,18 @@
     </div>
   </div>
 
+  <!-- Player Name (on load) -->
+  <div id="welcome-modal" class="modal-backdrop" data-closable="false">
+    <div class="modal-card compact">
+      <div style="font-size:34px; margin-bottom:6px;">👋</div>
+      <h2 class="modal-title" style="font-size:18px; margin-bottom:12px;">اكتب اسمك</h2>
+      <div class="field">
+        <input id="welcome-name" type="text" maxlength="16" placeholder="اسمك" autocomplete="off" enterkeyhint="go" class="text-input" aria-label="اسمك" />
+      </div>
+      <button id="btn-welcome-ok" class="btn-primary full" disabled>ابدأ اللعب ▶</button>
+    </div>
+  </div>
+
   <!-- Winner Modal -->
   <div id="winner-modal" class="modal-backdrop" data-closable="false">
     <div class="modal-card winner custom-scroll">
@@ -1193,6 +1223,8 @@
 
       <div class="sub-heading">ترتيب البطولة التراكمي</div>
       <div id="winner-tournament-list" class="list-stack" style="text-align:right;"></div>
+
+      <p id="ready-status" class="hidden" style="font-size:13px; font-weight:800; color:#fde68a; margin:12px 0 0;"></p>
 
       <div class="btn-row">
         <button id="btn-close-winner" class="btn-secondary">عرض الطاولة</button>
@@ -1217,7 +1249,12 @@
       const BOT_DIFFICULTY_EPSILON = { easy: 0.25, medium: 0.12, hard: 0 };
       const BOT_DIFFICULTY_LABELS = { easy: 'سهل', medium: 'متوسط', hard: 'صعب' };
       const SESSION_KEY_CLIENT_ID = 'saksaka_client_id_v1';
-      const DEFAULT_NAMES = ['باسل', 'أبو بدر', 'أبو صالح', 'عبد الله'];
+      const STORAGE_KEY_MY_NAME = 'saksaka_my_name_v2';
+      const STORAGE_KEY_GOAL = 'saksaka_goal_v1';
+      const STORAGE_KEY_AMBIENT = 'saksaka_ambient_v1';
+      const BOY_NAMES = ['محمد', 'أحمد', 'عبدالله', 'سلطان', 'فيصل', 'خالد', 'سعود', 'تركي', 'نواف', 'ماجد', 'يوسف', 'عمر', 'زياد', 'راكان', 'بندر', 'مشعل', 'ياسر', 'حمزة', 'طارق', 'سامي', 'وليد', 'أنس', 'مازن', 'كريم', 'ريان', 'فهد'];
+      const GIRL_NAMES = ['نورة', 'سارة', 'ريم', 'لمى', 'هيا', 'جود', 'دانة', 'شهد', 'رغد', 'لين', 'مريم', 'فاطمة', 'أمل', 'غلا', 'رنا', 'العنود', 'منيرة', 'ديما', 'ليان', 'وجدان', 'هند', 'ياسمين', 'سلمى', 'تالا', 'رهف', 'أريج'];
+      const READY_TIMER_MS = 10000;
       const PEER_PREFIX = 'saksaka-table-v1-';
       const TURN_TIMER_MS = 10000;
       const JACK_VALUE = 11;
@@ -1279,18 +1316,55 @@
         return clean.length > 0 ? clean : fallback;
       }
 
+      function pickOne(list) { return list[Math.floor(Math.random() * list.length)]; }
+
+      // Random Arabic bot names: always at least one boy and one girl
+      function randomBotNames(exclude = '') {
+        const girls = Math.random() < 0.5 ? 1 : 2;
+        const picked = [];
+        while (picked.length < 3) {
+          const name = pickOne(picked.length < girls ? GIRL_NAMES : BOY_NAMES);
+          if (name !== exclude && !picked.includes(name)) picked.push(name);
+        }
+        return picked.sort(() => Math.random() - 0.5);
+      }
+
       function loadPlayerNames() {
+        let mine = '';
+        let bots = null;
         try {
+          mine = sanitizeName(localStorage.getItem(STORAGE_KEY_MY_NAME), '');
+          // Keep the same bots while a tournament is running, otherwise pick new ones
           const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY_NAMES) || 'null');
-          if (Array.isArray(parsed) && parsed.length === 4) {
-            return parsed.map((n, i) => sanitizeName(n, DEFAULT_NAMES[i]));
+          const t = loadSoloTournament();
+          if (t.rounds > 0 && !t.over && Array.isArray(parsed) && parsed.length === 4) {
+            bots = parsed.slice(1).map(n => sanitizeName(n, pickOne(BOY_NAMES)));
           }
         } catch (_) {}
-        return [...DEFAULT_NAMES];
+        return [mine || 'لاعب', ...(bots || randomBotNames(mine))];
       }
 
       function savePlayerNames(names) {
-        try { localStorage.setItem(STORAGE_KEY_NAMES, JSON.stringify(names)); } catch (_) {}
+        try {
+          localStorage.setItem(STORAGE_KEY_NAMES, JSON.stringify(names));
+          localStorage.setItem(STORAGE_KEY_MY_NAME, names[0]);
+        } catch (_) {}
+      }
+
+      // Game end condition: open, a number of rounds, or a number of points
+      function cleanGoal(goal) {
+        const type = goal && ['rounds', 'points'].includes(goal.type) ? goal.type : 'open';
+        const value = Math.max(1, Math.min(200, Math.floor(Number(goal && goal.value)) || (type === 'points' ? 15 : 5)));
+        return { type, value };
+      }
+
+      function loadGoal() {
+        try { return cleanGoal(JSON.parse(localStorage.getItem(STORAGE_KEY_GOAL) || 'null')); } catch (_) {}
+        return cleanGoal(null);
+      }
+
+      function saveGoal(goal) {
+        try { localStorage.setItem(STORAGE_KEY_GOAL, JSON.stringify(goal)); } catch (_) {}
       }
 
       function loadStartRule() {
@@ -1322,7 +1396,7 @@
       }
 
       function createEmptyTournament() {
-        return { rounds: 0, points: [0, 0, 0, 0], wins: [0, 0, 0, 0] };
+        return { rounds: 0, points: [0, 0, 0, 0], wins: [0, 0, 0, 0], over: false };
       }
 
       function loadSoloTournament() {
@@ -1331,6 +1405,7 @@
           if (parsed && typeof parsed.rounds === 'number' && Array.isArray(parsed.points) && parsed.points.length === 4) {
             return {
               rounds: parsed.rounds,
+              over: Boolean(parsed.over),
               points: parsed.points.map(n => Number(n) || 0),
               wins: Array.isArray(parsed.wins) && parsed.wins.length === 4 ? parsed.wins.map(n => Number(n) || 0) : [0, 0, 0, 0]
             };
@@ -1492,6 +1567,8 @@
         root.setProperty('--back-a', t.back[0]);
         root.setProperty('--back-b', t.back[1]);
         try { localStorage.setItem(STORAGE_KEY_THEME, id); } catch (_) {}
+        renderAmbientButtons();
+        updateAmbient();
       }
 
       function openThemeModal() {
@@ -1540,6 +1617,9 @@
         startRule: loadStartRule(), // 'any' | 'diamonds' | 'spades' | 'hearts' | 'clubs'
         botDifficulty: loadBotDifficulty(), // 'easy' | 'medium' | 'hard' (host/local bots only)
         tournament: loadSoloTournament(),
+        goal: loadGoal(),
+        ready: null, // online only: { endsAt, approved: [4] } between rounds
+        readyTimeout: null,
         finishOrder: [],
         gameOver: false,
         winner: null,
@@ -1786,6 +1866,123 @@
         notes.forEach((f, i) => playTone(f, 0.24, 'triangle', 0.11, i * 0.11));
       }
 
+      // ---------- Background ambience: synthesized voices (aah) and drums, no instruments ----------
+      // voice: sequence of sung notes (Hz); drum: 8 steps per bar, D = dum, t = tak
+      const AMBIENCE = {
+        classic:  { icon: '🎤', notes: [146.8, 164.8, 174.6, 146.8], harmony: 1.5,  len: 4,   vol: 0.16 },
+        pirates:  { icon: '🥁', notes: [110, 110, 130.8, 98],        harmony: 1.5,  len: 3.2, vol: 0.14, drum: 'D..DD.t.', step: 0.2 },
+        flowers:  { icon: '🎤', notes: [329.6, 392, 370, 293.7],     harmony: 1.25, len: 4,   vol: 0.12 },
+        heritage: { icon: '🥁', drum: 'D.t.t.D.D.t.ttt.', step: 0.2, vol: 0.22 },
+        space:    { icon: '🎤', notes: [196, 293.7, 261.6, 220],     harmony: 2,    len: 5,   vol: 0.12 }
+      };
+
+      // One period of a sung "aah": harmonics shaped by the vowel formants
+      function makeVoiceTable(f0) {
+        const table = new Float32Array(2048);
+        const formants = [[750, 110, 1], [1150, 130, 0.6], [2800, 220, 0.18]];
+        for (let h = 1; h * f0 < 4000; h++) {
+          const f = h * f0;
+          const amp = formants.reduce((sum, [c, w, g]) => sum + g / (1 + ((f - c) / w) ** 2), 0.03) / Math.sqrt(h);
+          for (let i = 0; i < table.length; i++) table[i] += amp * Math.sin(2 * Math.PI * h * i / table.length);
+        }
+        return normalize(table, 1);
+      }
+
+      // Writes wrap around the end so the loop has no seam
+      function addVoice(out, rate, start, seconds, f0, amp) {
+        const table = makeVoiceTable(f0);
+        const n = Math.floor(seconds * rate);
+        const vibrato = 4.5 + Math.random();
+        let phase = Math.random() * table.length;
+        for (let i = 0; i < n; i++) {
+          const t = i / rate;
+          const env = Math.min(1, t / 0.9) * Math.min(1, (seconds - t) / 1.1);
+          phase = (phase + table.length * f0 * (1 + 0.006 * Math.sin(2 * Math.PI * vibrato * t)) / rate) % table.length;
+          out[(start + i) % out.length] += table[phase | 0] * env * amp;
+        }
+      }
+
+      function addDrum(out, rate, start, kind) {
+        const dum = kind === 'D';
+        const n = Math.floor((dum ? 0.45 : 0.12) * rate);
+        let phase = 0;
+        for (let i = 0; i < n; i++) {
+          const t = i / rate;
+          phase += 2 * Math.PI * (dum ? 70 + 60 * Math.exp(-t / 0.03) : 330) / rate;
+          const skin = Math.sin(phase) * Math.exp(-t / (dum ? 0.13 : 0.025));
+          const slap = (Math.random() * 2 - 1) * Math.exp(-t / (dum ? 0.006 : 0.02));
+          out[(start + i) % out.length] += dum ? skin + slap * 0.25 : skin * 0.35 + slap * 0.4;
+        }
+      }
+
+      function makeAmbience(rate, cfg) {
+        const bar = cfg.drum ? cfg.drum.length * cfg.step : 0;
+        const seconds = cfg.notes ? cfg.notes.length * cfg.len : bar * 2;
+        const out = new Float32Array(Math.floor(seconds * rate));
+        if (cfg.notes) {
+          cfg.notes.forEach((f, i) => {
+            const start = Math.floor(i * cfg.len * rate);
+            addVoice(out, rate, start, cfg.len + 0.8, f, 0.5);
+            addVoice(out, rate, start, cfg.len + 0.8, f * 1.004, 0.35);
+            addVoice(out, rate, start, cfg.len + 0.8, f * cfg.harmony, 0.2);
+          });
+        }
+        if (cfg.drum) {
+          for (let t = 0, i = 0; t < seconds - 0.01; t += cfg.step, i++) {
+            const kind = cfg.drum[i % cfg.drum.length];
+            if (kind !== '.') addDrum(out, rate, Math.floor(t * rate), kind);
+          }
+        }
+        return normalize(out, 0.9);
+      }
+
+      let ambientEnabled = true;
+      try { ambientEnabled = localStorage.getItem(STORAGE_KEY_AMBIENT) !== '0'; } catch (_) {}
+      let ambientUnlocked = false; // browsers only allow audio after a tap
+      let ambient = null;          // { theme, source }
+
+      function updateAmbient() {
+        const wanted = ambientUnlocked && ambientEnabled && state.soundEnabled && !document.hidden ? currentTheme : null;
+        if (ambient && ambient.theme === wanted) return;
+        if (ambient) { try { ambient.source.stop(); } catch (_) {} ambient = null; }
+        if (!wanted) return;
+        try {
+          const ctx = ensureAudio();
+          if (!ctx) return;
+          const cfg = AMBIENCE[wanted];
+          const rate = 22050;
+          const data = makeAmbience(rate, cfg);
+          const buffer = ctx.createBuffer(1, data.length, rate);
+          buffer.getChannelData(0).set(data);
+          const source = ctx.createBufferSource();
+          const gain = ctx.createGain();
+          source.buffer = buffer;
+          source.loop = true;
+          gain.gain.value = cfg.vol;
+          source.connect(gain);
+          gain.connect(ctx.destination);
+          source.start();
+          ambient = { theme: wanted, source };
+        } catch (_) {}
+      }
+
+      function renderAmbientButtons() {
+        const btn = document.getElementById('btn-ambient');
+        btn.textContent = AMBIENCE[currentTheme].icon;
+        btn.style.opacity = ambientEnabled ? '1' : '0.4';
+        btn.style.textDecoration = ambientEnabled ? 'none' : 'line-through';
+        document.getElementById('btn-ambient-theme').textContent =
+          ambientEnabled ? 'إطفاء صوت الخلفية 🔇' : 'تشغيل صوت الخلفية 🔊';
+      }
+
+      function toggleAmbient() {
+        ambientEnabled = !ambientEnabled;
+        try { localStorage.setItem(STORAGE_KEY_AMBIENT, ambientEnabled ? '1' : '0'); } catch (_) {}
+        renderAmbientButtons();
+        updateAmbient();
+        showToast(ambientEnabled ? 'صوت الخلفية يعمل' : 'تم إطفاء صوت الخلفية');
+      }
+
       // ============================================================
       // 6. Deck & Rule Helpers
       // ============================================================
@@ -1888,7 +2085,7 @@
       // 7. Timers Management
       // ============================================================
       function clearAllTimers() {
-        ['aiTimer', 'winnerTimer', 'autoFinishTimer', 'turnTimeoutTimer'].forEach(k => {
+        ['aiTimer', 'winnerTimer', 'autoFinishTimer', 'turnTimeoutTimer', 'readyTimeout'].forEach(k => {
           if (state[k]) { clearTimeout(state[k]); state[k] = null; }
         });
         if (state.turnInterval) { clearInterval(state.turnInterval); state.turnInterval = null; }
@@ -2010,6 +2207,15 @@
       function startNewRound() {
         if (!isHostAuthority()) return;
         clearAllTimers();
+        clearReady();
+        // A finished game starts over with fresh points (and new bots when solo)
+        if (state.tournament.over) {
+          state.tournament = createEmptyTournament();
+          if (state.mode === 'solo') {
+            saveSoloTournament(state.tournament);
+            rerollBotNames();
+          }
+        }
         state.turnSeq++;
         state.roundStarted = true;
         state.inLobby = false;
@@ -2026,7 +2232,7 @@
               state.seats[i].botTakeover = false;
               seatClientIds.delete(i);
             }
-            if (!state.seats[i].isHuman) state.seats[i].name = playerNames[i] || DEFAULT_NAMES[i];
+            if (!state.seats[i].isHuman) state.seats[i].name = playerNames[i];
           }
         }
 
@@ -2122,12 +2328,17 @@
             state.tournament.points[s] = (state.tournament.points[s] || 0) + (POINTS_BY_RANK[rankIdx] || 0);
             if (rankIdx === 0) state.tournament.wins[s] = (state.tournament.wins[s] || 0) + 1;
           });
+          state.tournament.over = isGoalReached();
           if (state.mode === 'solo') saveSoloTournament(state.tournament);
 
           state.gameOver = true;
           state.winner = state.finishOrder[0];
           state.statusText = `انتهت الجولة! الفائز: ${state.seats[state.winner].name} (+3 نقاط) 🏆`;
+          if (state.tournament.over) {
+            state.statusText = `انتهت اللعبة! البطل: ${state.seats[standingsOrder()[0]].name} 👑`;
+          }
           stopTurnTimerVisual();
+          if (state.mode === 'online' && !state.tournament.over) startReadyCountdown();
           broadcastStateToAll({ ...sfxInfo, showWinner: true });
           render();
           state.winnerTimer = setTimeout(() => showWinnerModal(), 500);
@@ -2199,6 +2410,101 @@
           }
         };
         step();
+      }
+
+      // ---------- Game goal & bot names ----------
+      function standingsOrder() {
+        const { points, wins } = state.tournament;
+        return [0, 1, 2, 3].sort((a, b) => (points[b] - points[a]) || (wins[b] - wins[a]));
+      }
+
+      function isGoalReached() {
+        const { type, value } = state.goal;
+        if (type === 'open') return false;
+        const [first, second] = standingsOrder();
+        const { points, wins, rounds } = state.tournament;
+        const reached = type === 'rounds' ? rounds >= value : points[first] >= value;
+        // A full tie for first place plays one more round
+        return reached && (points[first] !== points[second] || wins[first] !== wins[second]);
+      }
+
+      function goalLabel() {
+        const { type, value } = state.goal;
+        const count = (one, two, few) => value === 1 ? one : value === 2 ? two : value <= 10 ? `${value} ${few}` : `${value} ${one.split(' ')[0]}`;
+        if (type === 'rounds') return `اللعبة على ${count('جولة واحدة', 'جولتين', 'جولات')}`;
+        if (type === 'points') return `اللعبة على ${count('نقطة واحدة', 'نقطتين', 'نقاط')}`;
+        return 'لعبة مفتوحة';
+      }
+
+      function rerollBotNames() {
+        playerNames = [playerNames[0], ...randomBotNames(playerNames[0])];
+        savePlayerNames(playerNames);
+        for (let i = 1; i < 4; i++) if (!state.seats[i].isHuman) state.seats[i].name = playerNames[i];
+      }
+
+      // ---------- Online: 10s approval before the next round ----------
+      let readyUiTimer = null;
+
+      function clearReady() {
+        state.ready = null;
+        if (state.readyTimeout) { clearTimeout(state.readyTimeout); state.readyTimeout = null; }
+        if (readyUiTimer) { clearInterval(readyUiTimer); readyUiTimer = null; }
+        updateReadyUI();
+      }
+
+      function showReadyCountdown(msLeft, approved) {
+        clearReady();
+        state.ready = { endsAt: Date.now() + msLeft, approved: [...approved] };
+        readyUiTimer = setInterval(updateReadyUI, 200);
+        updateReadyUI();
+      }
+
+      function startReadyCountdown() {
+        showReadyCountdown(READY_TIMER_MS, [false, false, false, false]);
+        state.readyTimeout = setTimeout(startNewRound, READY_TIMER_MS);
+      }
+
+      function waitingSeats() {
+        return state.seats.filter(s => s.isHuman && !s.botTakeover && !state.ready.approved[s.seat]);
+      }
+
+      function hostApproveRound(seatIdx) {
+        if (state.role !== 'host' || !state.ready) return;
+        state.ready.approved[seatIdx] = true;
+        if (waitingSeats().length === 0) { startNewRound(); return; }
+        updateReadyUI();
+        broadcastStateToAll();
+      }
+
+      function requestApproveRound() {
+        ensureAudio();
+        if (!state.ready) return;
+        if (state.role === 'host') hostApproveRound(state.mySeat);
+        else if (hostConn && hostConn.open) {
+          hostConn.send({ type: 'ready' });
+          state.ready.approved[state.mySeat] = true;
+          updateReadyUI();
+        }
+      }
+
+      function updateReadyUI() {
+        const text = document.getElementById('ready-status');
+        const btn = document.getElementById('btn-play-again');
+        const over = state.tournament.over;
+        const isGuest = state.mode === 'online' && state.role === 'guest';
+        const counting = state.mode === 'online' && Boolean(state.ready);
+        text.classList.toggle('hidden', !counting);
+        document.getElementById('winner-wait-host').classList.toggle('hidden', !isGuest || counting);
+        btn.classList.toggle('hidden', isGuest && !counting);
+        btn.disabled = false;
+        btn.textContent = over ? 'لعبة جديدة 🆕' : 'جولة جديدة 🔄';
+        if (!counting) return;
+        const sec = Math.max(0, Math.ceil((state.ready.endsAt - Date.now()) / 1000));
+        const mine = state.ready.approved[state.mySeat];
+        const waiting = waitingSeats().map(s => s.name).join('، ');
+        text.textContent = `⏱ جولة جديدة خلال ${sec}ث` + (waiting ? ` • بانتظار: ${waiting}` : '');
+        btn.disabled = mine;
+        btn.textContent = mine ? 'تمت موافقتك ✓' : `موافق (${sec}) ✅`;
       }
 
       function requestPlayCard(cardKey) {
@@ -2289,8 +2595,13 @@
                 tournament: {
                   rounds: state.tournament.rounds,
                   points: [...state.tournament.points],
-                  wins: [...state.tournament.wins]
+                  wins: [...state.tournament.wins],
+                  over: state.tournament.over
                 },
+                goal: state.goal,
+                ready: state.ready
+                  ? { ms: Math.max(0, state.ready.endsAt - Date.now()), approved: state.ready.approved }
+                  : null,
                 finishOrder: [...state.finishOrder], gameOver: state.gameOver, winner: state.winner,
                 lastPlayedKey: state.lastPlayedKey,
                 lastBadges: state.lastBadges.map(b => b ? { ...b } : null),
@@ -2324,6 +2635,9 @@
         state.lastPlayedKey = payload.lastPlayedKey;
         state.lastBadges = payload.lastBadges || [null, null, null, null];
         state.statusText = payload.statusText || '';
+        if (payload.goal) state.goal = cleanGoal(payload.goal);
+        if (payload.ready) showReadyCountdown(payload.ready.ms, payload.ready.approved);
+        else clearReady();
 
         if (payload.timerActive && typeof payload.remainingMs === 'number' && !state.gameOver) {
           startTurnCountdownDisplay(Date.now() + payload.remainingMs);
@@ -2376,7 +2690,7 @@
           showOnlineError('تعذر تحميل مكتبة اللعب أونلاين. تحقق من الاتصال بالإنترنت وأعد المحاولة.');
           return;
         }
-        const myName = sanitizeName(document.getElementById('online-player-name').value || playerNames[0], DEFAULT_NAMES[0]);
+        const myName = sanitizeName(document.getElementById('online-player-name').value, playerNames[0]);
         playerNames[0] = myName;
         savePlayerNames(playerNames);
         cleanupPeer();
@@ -2399,10 +2713,11 @@
           state.roundStarted = false;
           state.gameOver = false;
           state.tournament = createEmptyTournament();
-          stopTurnTimerVisual();
+          clearAllTimers();
+          clearReady();
 
           state.seats = [0, 1, 2, 3].map(seat => ({
-            seat, name: seat === 0 ? myName : (playerNames[seat] || DEFAULT_NAMES[seat]),
+            seat, name: seat === 0 ? myName : playerNames[seat],
             isHuman: seat === 0, connected: seat === 0, botTakeover: false
           }));
           seatClientIds.set(0, myClientId);
@@ -2442,6 +2757,12 @@
 
           if (msg.type === 'join') {
             const guestName = sanitizeName(msg.name, 'لاعب');
+            // Never let a bot share the guest's name
+            for (let i = 1; i < 4; i++) {
+              if (!state.seats[i].isHuman && state.seats[i].name === guestName) {
+                playerNames[i] = state.seats[i].name = randomBotNames(guestName).find(n => !playerNames.includes(n)) || playerNames[i];
+              }
+            }
             const clientId = String(msg.clientId || '');
 
             let existingSeat = null;
@@ -2487,6 +2808,7 @@
           if (assignedSeat === null) return;
           if (msg.type === 'play') hostPlayCard(assignedSeat, String(msg.cardKey || ''), false);
           else if (msg.type === 'pass') hostPassTurn(assignedSeat, false);
+          else if (msg.type === 'ready') hostApproveRound(assignedSeat);
           else if (msg.type === 'auto_finish') hostAutoFinishLastPlayer(assignedSeat);
           else if (msg.type === 'update_name') {
             state.seats[assignedSeat].name = sanitizeName(msg.name, state.seats[assignedSeat].name);
@@ -2505,7 +2827,7 @@
           const seat = state.seats[assignedSeat];
           if (!seat) return;
           if (state.inLobby || !state.roundStarted) {
-            Object.assign(seat, { isHuman: false, connected: false, botTakeover: false, name: playerNames[assignedSeat] || DEFAULT_NAMES[assignedSeat] });
+            Object.assign(seat, { isHuman: false, connected: false, botTakeover: false, name: playerNames[assignedSeat] });
             seatClientIds.delete(assignedSeat);
             showToast('غادر أحد اللاعبين الطاولة');
           } else {
@@ -2516,6 +2838,7 @@
           }
           broadcastStateToAll();
           render();
+          if (state.ready && waitingSeats().length === 0) startNewRound();
         });
       }
 
@@ -2528,7 +2851,7 @@
         const code = String(rawCode || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
         if (code.length < 4) { showOnlineError('أدخل رمز الطاولة بشكل صحيح.'); return; }
 
-        const myName = sanitizeName(document.getElementById('online-player-name').value || playerNames[0], DEFAULT_NAMES[0]);
+        const myName = sanitizeName(document.getElementById('online-player-name').value, playerNames[0]);
         playerNames[0] = myName;
         savePlayerNames(playerNames);
         cleanupPeer();
@@ -2599,6 +2922,9 @@
       function leaveOnlineRoom(restartSolo = true) {
         cleanupPeer();
         clearAllTimers();
+        clearReady();
+        hideModal('winner-modal');
+        state.goal = loadGoal();
         state.mode = 'solo'; state.role = 'host'; state.roomCode = null;
         state.inLobby = false; state.mySeat = 0;
         state.seats = createDefaultSeats();
@@ -2924,6 +3250,7 @@
         document.getElementById('scores-subtitle').textContent = state.tournament.rounds > 0
           ? `عدد الجولات المكتملة: ${state.tournament.rounds} • (الأول 3 • الثاني 2 • الثالث 1 • الأخير 0)`
           : 'لم تكتمل أي جولة بعد — (الأول 3 • الثاني 2 • الثالث 1 • الأخير 0)';
+        document.getElementById('scores-subtitle').textContent += ` • ${goalLabel()}`;
         renderTournamentList('scores-list');
         document.getElementById('btn-reset-scores').classList.toggle('hidden', state.mode === 'online' && state.role === 'guest');
         showModal('scores-modal');
@@ -2939,10 +3266,54 @@
           btn.classList.toggle('selected', btn.dataset.difficulty === state.botDifficulty);
           btn.disabled = isGuest;
         });
+        renderGoalSettings();
         document.getElementById('settings-guest-note').classList.toggle('hidden', !isGuest);
         document.getElementById('btn-settings-restart').classList.toggle('hidden', isGuest);
         showModal('settings-modal');
       }
+
+      function renderGoalSettings() {
+        const isGuest = state.mode === 'online' && state.role === 'guest';
+        const { type, value } = state.goal;
+        document.querySelectorAll('#goal-type-grid .rule-choice').forEach(btn => {
+          btn.classList.toggle('selected', btn.dataset.goal === type);
+          btn.disabled = isGuest;
+        });
+        document.getElementById('goal-value-box').classList.toggle('hidden', type === 'open');
+        const presets = document.getElementById('goal-presets');
+        presets.innerHTML = '';
+        for (const n of type === 'points' ? [10, 15, 21, 30] : [3, 5, 10, 15]) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'rule-choice' + (n === value ? ' selected' : '');
+          btn.textContent = n;
+          btn.disabled = isGuest;
+          btn.addEventListener('click', () => setGoal(type, n));
+          presets.appendChild(btn);
+        }
+        const input = document.getElementById('goal-custom');
+        input.value = value;
+        input.disabled = isGuest;
+        document.getElementById('goal-custom-label').textContent =
+          type === 'points' ? 'أو اكتب عدد النقاط' : 'أو اكتب عدد الجولات';
+      }
+
+      function setGoal(type, value) {
+        if (state.mode === 'online' && state.role === 'guest') return;
+        state.goal = cleanGoal({ type, value });
+        saveGoal(state.goal);
+        renderGoalSettings();
+        broadcastStateToAll();
+        showToast(goalLabel());
+      }
+
+      document.querySelectorAll('#goal-type-grid .rule-choice').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const type = btn.dataset.goal;
+          setGoal(type, type === state.goal.type ? state.goal.value : (type === 'points' ? 15 : 5));
+        });
+      });
+      document.getElementById('goal-custom').addEventListener('change', e => setGoal(state.goal.type, e.target.value));
 
       function openNamesModal() {
         const isOnline = state.mode === 'online';
@@ -2971,10 +3342,10 @@
           return;
         }
         const updated = [...playerNames];
-        updated[0] = sanitizeName(document.getElementById('input-name-0').value, DEFAULT_NAMES[0]);
+        updated[0] = sanitizeName(document.getElementById('input-name-0').value, playerNames[0]);
         for (let i = 1; i < 4; i++) {
           if (!(state.mode === 'online' && state.seats[i]?.isHuman)) {
-            updated[i] = sanitizeName(document.getElementById(`input-name-${i}`).value, DEFAULT_NAMES[i]);
+            updated[i] = sanitizeName(document.getElementById(`input-name-${i}`).value, playerNames[i]);
           }
         }
         playerNames = updated;
@@ -2999,7 +3370,13 @@
         document.getElementById('winner-title').textContent = iWon
           ? `صكصكتهم يا ${state.seats[state.mySeat].name}! 🎉`
           : `فاز ${state.seats[winnerSeat].name}!`;
-        document.getElementById('winner-subtitle').textContent = `انتهت الجولة #${state.tournament.rounds} بإنهاء آخر لاعب لجميع أوراقه`;
+        document.getElementById('winner-subtitle').textContent = `انتهت الجولة #${state.tournament.rounds} • ${goalLabel()}`;
+        if (state.tournament.over) {
+          const champ = standingsOrder()[0];
+          document.getElementById('winner-title').textContent = `👑 بطل اللعبة: ${state.seats[champ].name}`;
+          document.getElementById('winner-subtitle').textContent =
+            `${state.tournament.points[champ]} نقطة بعد ${state.tournament.rounds} جولة • ${goalLabel()}`;
+        }
 
         document.getElementById('standings-list').innerHTML = ordered.map((seatIdx, rank) => {
           const seat = state.seats[seatIdx];
@@ -3019,9 +3396,8 @@
         renderTournamentList('winner-tournament-list');
 
         const isGuest = state.mode === 'online' && state.role === 'guest';
-        document.getElementById('btn-play-again').classList.toggle('hidden', isGuest);
-        document.getElementById('winner-wait-host').classList.toggle('hidden', !isGuest);
-        document.getElementById('btn-winner-new-game').classList.toggle('hidden', isGuest);
+        updateReadyUI();
+        document.getElementById('btn-winner-new-game').classList.toggle('hidden', isGuest || Boolean(state.tournament.over));
         showModal('winner-modal');
       }
 
@@ -3140,6 +3516,7 @@
           onConfirm: () => {
             state.tournament = createEmptyTournament();
             if (state.mode === 'solo') saveSoloTournament(state.tournament);
+            rerollBotNames();
             startNewRound();
           }
         });
@@ -3161,7 +3538,10 @@
           });
         } else startNewRound();
       });
-      document.getElementById('btn-play-again').addEventListener('click', startNewRound);
+      document.getElementById('btn-play-again').addEventListener('click', () => {
+        if (state.mode === 'online' && state.ready) requestApproveRound();
+        else if (isHostAuthority()) startNewRound();
+      });
       document.getElementById('btn-close-winner').addEventListener('click', () => hideModal('winner-modal'));
 
       document.getElementById('btn-confirm-cancel').addEventListener('click', () => {
@@ -3204,10 +3584,8 @@
       document.getElementById('close-names').addEventListener('click', () => hideModal('names-modal'));
       document.getElementById('btn-save-names').addEventListener('click', applySavedNames);
       document.getElementById('btn-reset-names').addEventListener('click', () => {
-        for (let i = 0; i < 4; i++) {
-          const inp = document.getElementById(`input-name-${i}`);
-          if (inp) inp.value = DEFAULT_NAMES[i];
-        }
+        const bots = randomBotNames(document.getElementById('input-name-0').value.trim());
+        bots.forEach((name, i) => { document.getElementById(`input-name-${i + 1}`).value = name; });
       });
 
       document.getElementById('btn-share').addEventListener('click', shareCurrentGameOrRoom);
@@ -3218,7 +3596,18 @@
       document.getElementById('btn-sound').addEventListener('click', () => {
         state.soundEnabled = !state.soundEnabled;
         document.getElementById('sound-icon').textContent = state.soundEnabled ? '🔊' : '🔇';
+        updateAmbient();
       });
+      document.getElementById('btn-ambient').addEventListener('click', toggleAmbient);
+      document.getElementById('btn-ambient-theme').addEventListener('click', toggleAmbient);
+      const unlockAmbient = () => {
+        if (ambientUnlocked) return;
+        ambientUnlocked = true;
+        updateAmbient();
+      };
+      document.addEventListener('click', unlockAmbient);
+      document.addEventListener('keydown', unlockAmbient);
+      document.addEventListener('visibilitychange', updateAmbient);
 
       // Register PWA Service Worker safely (only on http/https)
       if ('serviceWorker' in navigator && window.location.protocol.startsWith('http')) {
@@ -3227,8 +3616,19 @@
         });
       }
 
-      // Start on load
-      window.addEventListener('load', () => {
+      // Start on load: ask for the player's name first
+      const welcomeInput = document.getElementById('welcome-name');
+      const welcomeBtn = document.getElementById('btn-welcome-ok');
+
+      function beginGame() {
+        const name = sanitizeName(welcomeInput.value, '');
+        if (!name) return;
+        // A bot must not share the player's name
+        if (playerNames.slice(1).includes(name)) playerNames = [name, ...randomBotNames(name)];
+        playerNames[0] = name;
+        savePlayerNames(playerNames);
+        document.getElementById('online-player-name').value = name;
+        hideModal('welcome-modal');
         startNewRound();
         let isTableInvite = false;
         try {
@@ -3250,6 +3650,17 @@
             showModal('rules-modal');
           }
         } catch (_) {}
+      }
+
+      welcomeInput.addEventListener('input', () => { welcomeBtn.disabled = !welcomeInput.value.trim(); });
+      welcomeInput.addEventListener('keydown', e => { if (e.key === 'Enter') beginGame(); });
+      welcomeBtn.addEventListener('click', beginGame);
+
+      window.addEventListener('load', () => {
+        try { welcomeInput.value = localStorage.getItem(STORAGE_KEY_MY_NAME) || ''; } catch (_) {}
+        welcomeBtn.disabled = !welcomeInput.value.trim();
+        render();
+        showModal('welcome-modal');
       });
     })();
   </script>

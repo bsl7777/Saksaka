@@ -1,4 +1,4 @@
-const CACHE_NAME = 'saksaka-pwa-v2';
+const CACHE_NAME = 'saksaka-pwa-v3';
 const APP_ASSETS = [
   './',
   './index.html',
