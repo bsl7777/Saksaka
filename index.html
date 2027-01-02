@@ -829,7 +829,6 @@
       <button id="btn-sound" class="hdr-btn icon" title="تفعيل/كتم الصوت" aria-label="تفعيل أو كتم الصوت">
         <span id="sound-icon">🔊</span>
       </button>
-      <button id="btn-ambient" class="hdr-btn icon" title="تشغيل/إطفاء صوت الخلفية" aria-label="تشغيل أو إطفاء صوت الخلفية">🥁</button>
       <button id="btn-tables" class="hdr-btn indigo" title="إنشاء أو الانضمام إلى طاولة أونلاين">الطاولات 🌐</button>
       <button id="btn-scores" class="hdr-btn amber" title="جدول نقاط البطولة">النقاط 🏆 <span id="hdr-round-badge" class="tabular"></span></button>
       <button id="btn-settings" class="hdr-btn" title="إعدادات بداية الجولة" aria-label="الإعدادات">الإعدادات ⚙️</button>
@@ -1158,7 +1157,6 @@
         <button id="close-theme" class="modal-close" aria-label="إغلاق">✕</button>
       </div>
       <div id="theme-list" class="list-stack"></div>
-      <button id="btn-ambient-theme" type="button" class="btn-secondary full"></button>
     </div>
   </div>
 
@@ -1251,7 +1249,6 @@
       const SESSION_KEY_CLIENT_ID = 'saksaka_client_id_v1';
       const STORAGE_KEY_MY_NAME = 'saksaka_my_name_v2';
       const STORAGE_KEY_GOAL = 'saksaka_goal_v1';
-      const STORAGE_KEY_AMBIENT = 'saksaka_ambient_v1';
       const BOY_NAMES = ['محمد', 'أحمد', 'عبدالله', 'سلطان', 'فيصل', 'خالد', 'سعود', 'تركي', 'نواف', 'ماجد', 'يوسف', 'عمر', 'زياد', 'راكان', 'بندر', 'مشعل', 'ياسر', 'حمزة', 'طارق', 'سامي', 'وليد', 'أنس', 'مازن', 'كريم', 'ريان', 'فهد'];
       const GIRL_NAMES = ['نورة', 'سارة', 'ريم', 'لمى', 'هيا', 'جود', 'دانة', 'شهد', 'رغد', 'لين', 'مريم', 'فاطمة', 'أمل', 'غلا', 'رنا', 'العنود', 'منيرة', 'ديما', 'ليان', 'وجدان', 'هند', 'ياسمين', 'سلمى', 'تالا', 'رهف', 'أريج'];
       const READY_TIMER_MS = 10000;
@@ -1567,8 +1564,6 @@
         root.setProperty('--back-a', t.back[0]);
         root.setProperty('--back-b', t.back[1]);
         try { localStorage.setItem(STORAGE_KEY_THEME, id); } catch (_) {}
-        renderAmbientButtons();
-        updateAmbient();
       }
 
       function openThemeModal() {
@@ -1864,123 +1859,6 @@
       function sfxWin(isWinner) {
         const notes = isWinner ? [523.25, 659.25, 783.99, 1046.5] : [392, 349.23, 329.63, 261.63];
         notes.forEach((f, i) => playTone(f, 0.24, 'triangle', 0.11, i * 0.11));
-      }
-
-      // ---------- Background ambience: synthesized voices (aah) and drums, no instruments ----------
-      // voice: sequence of sung notes (Hz); drum: 8 steps per bar, D = dum, t = tak
-      const AMBIENCE = {
-        classic:  { icon: '🎤', notes: [146.8, 164.8, 174.6, 146.8], harmony: 1.5,  len: 4,   vol: 0.16 },
-        pirates:  { icon: '🥁', notes: [110, 110, 130.8, 98],        harmony: 1.5,  len: 3.2, vol: 0.14, drum: 'D..DD.t.', step: 0.2 },
-        flowers:  { icon: '🎤', notes: [329.6, 392, 370, 293.7],     harmony: 1.25, len: 4,   vol: 0.12 },
-        heritage: { icon: '🥁', drum: 'D.t.t.D.D.t.ttt.', step: 0.2, vol: 0.22 },
-        space:    { icon: '🎤', notes: [196, 293.7, 261.6, 220],     harmony: 2,    len: 5,   vol: 0.12 }
-      };
-
-      // One period of a sung "aah": harmonics shaped by the vowel formants
-      function makeVoiceTable(f0) {
-        const table = new Float32Array(2048);
-        const formants = [[750, 110, 1], [1150, 130, 0.6], [2800, 220, 0.18]];
-        for (let h = 1; h * f0 < 4000; h++) {
-          const f = h * f0;
-          const amp = formants.reduce((sum, [c, w, g]) => sum + g / (1 + ((f - c) / w) ** 2), 0.03) / Math.sqrt(h);
-          for (let i = 0; i < table.length; i++) table[i] += amp * Math.sin(2 * Math.PI * h * i / table.length);
-        }
-        return normalize(table, 1);
-      }
-
-      // Writes wrap around the end so the loop has no seam
-      function addVoice(out, rate, start, seconds, f0, amp) {
-        const table = makeVoiceTable(f0);
-        const n = Math.floor(seconds * rate);
-        const vibrato = 4.5 + Math.random();
-        let phase = Math.random() * table.length;
-        for (let i = 0; i < n; i++) {
-          const t = i / rate;
-          const env = Math.min(1, t / 0.9) * Math.min(1, (seconds - t) / 1.1);
-          phase = (phase + table.length * f0 * (1 + 0.006 * Math.sin(2 * Math.PI * vibrato * t)) / rate) % table.length;
-          out[(start + i) % out.length] += table[phase | 0] * env * amp;
-        }
-      }
-
-      function addDrum(out, rate, start, kind) {
-        const dum = kind === 'D';
-        const n = Math.floor((dum ? 0.45 : 0.12) * rate);
-        let phase = 0;
-        for (let i = 0; i < n; i++) {
-          const t = i / rate;
-          phase += 2 * Math.PI * (dum ? 70 + 60 * Math.exp(-t / 0.03) : 330) / rate;
-          const skin = Math.sin(phase) * Math.exp(-t / (dum ? 0.13 : 0.025));
-          const slap = (Math.random() * 2 - 1) * Math.exp(-t / (dum ? 0.006 : 0.02));
-          out[(start + i) % out.length] += dum ? skin + slap * 0.25 : skin * 0.35 + slap * 0.4;
-        }
-      }
-
-      function makeAmbience(rate, cfg) {
-        const bar = cfg.drum ? cfg.drum.length * cfg.step : 0;
-        const seconds = cfg.notes ? cfg.notes.length * cfg.len : bar * 2;
-        const out = new Float32Array(Math.floor(seconds * rate));
-        if (cfg.notes) {
-          cfg.notes.forEach((f, i) => {
-            const start = Math.floor(i * cfg.len * rate);
-            addVoice(out, rate, start, cfg.len + 0.8, f, 0.5);
-            addVoice(out, rate, start, cfg.len + 0.8, f * 1.004, 0.35);
-            addVoice(out, rate, start, cfg.len + 0.8, f * cfg.harmony, 0.2);
-          });
-        }
-        if (cfg.drum) {
-          for (let t = 0, i = 0; t < seconds - 0.01; t += cfg.step, i++) {
-            const kind = cfg.drum[i % cfg.drum.length];
-            if (kind !== '.') addDrum(out, rate, Math.floor(t * rate), kind);
-          }
-        }
-        return normalize(out, 0.9);
-      }
-
-      let ambientEnabled = true;
-      try { ambientEnabled = localStorage.getItem(STORAGE_KEY_AMBIENT) !== '0'; } catch (_) {}
-      let ambientUnlocked = false; // browsers only allow audio after a tap
-      let ambient = null;          // { theme, source }
-
-      function updateAmbient() {
-        const wanted = ambientUnlocked && ambientEnabled && state.soundEnabled && !document.hidden ? currentTheme : null;
-        if (ambient && ambient.theme === wanted) return;
-        if (ambient) { try { ambient.source.stop(); } catch (_) {} ambient = null; }
-        if (!wanted) return;
-        try {
-          const ctx = ensureAudio();
-          if (!ctx) return;
-          const cfg = AMBIENCE[wanted];
-          const rate = 22050;
-          const data = makeAmbience(rate, cfg);
-          const buffer = ctx.createBuffer(1, data.length, rate);
-          buffer.getChannelData(0).set(data);
-          const source = ctx.createBufferSource();
-          const gain = ctx.createGain();
-          source.buffer = buffer;
-          source.loop = true;
-          gain.gain.value = cfg.vol;
-          source.connect(gain);
-          gain.connect(ctx.destination);
-          source.start();
-          ambient = { theme: wanted, source };
-        } catch (_) {}
-      }
-
-      function renderAmbientButtons() {
-        const btn = document.getElementById('btn-ambient');
-        btn.textContent = AMBIENCE[currentTheme].icon;
-        btn.style.opacity = ambientEnabled ? '1' : '0.4';
-        btn.style.textDecoration = ambientEnabled ? 'none' : 'line-through';
-        document.getElementById('btn-ambient-theme').textContent =
-          ambientEnabled ? 'إطفاء صوت الخلفية 🔇' : 'تشغيل صوت الخلفية 🔊';
-      }
-
-      function toggleAmbient() {
-        ambientEnabled = !ambientEnabled;
-        try { localStorage.setItem(STORAGE_KEY_AMBIENT, ambientEnabled ? '1' : '0'); } catch (_) {}
-        renderAmbientButtons();
-        updateAmbient();
-        showToast(ambientEnabled ? 'صوت الخلفية يعمل' : 'تم إطفاء صوت الخلفية');
       }
 
       // ============================================================
@@ -3596,19 +3474,7 @@
       document.getElementById('btn-sound').addEventListener('click', () => {
         state.soundEnabled = !state.soundEnabled;
         document.getElementById('sound-icon').textContent = state.soundEnabled ? '🔊' : '🔇';
-        updateAmbient();
       });
-      document.getElementById('btn-ambient').addEventListener('click', toggleAmbient);
-      document.getElementById('btn-ambient-theme').addEventListener('click', toggleAmbient);
-      const unlockAmbient = () => {
-        if (ambientUnlocked) return;
-        ambientUnlocked = true;
-        updateAmbient();
-      };
-      document.addEventListener('click', unlockAmbient);
-      document.addEventListener('keydown', unlockAmbient);
-      document.addEventListener('visibilitychange', updateAmbient);
-
       // Register PWA Service Worker safely (only on http/https)
       if ('serviceWorker' in navigator && window.location.protocol.startsWith('http')) {
         window.addEventListener('load', () => {
